@@ -674,3 +674,30 @@ html[data-theme="mono"] body.role-teacher .linkbtn,html[data-theme="mono"] body.
 html[data-theme="mono"]:has(body.role-teacher){background:#f5f5f5}
 html[data-theme="mono"] body.role-teacher .rvbar{background:rgba(245,245,245,.95)}
 html[data-theme="mono"] body.role-teacher .substate{background:#fafafa}
+
+/* 🐢 진도 경주 (교사 화면 → 교실 화면에 띄움): 점수 없이 낸 개수만, 거북이가 결승선까지 */
+.race .box{max-width:1180px;background:#FFF9EF;padding:18px 22px}
+.race .box:fullscreen{max-width:none;width:100vw;height:100vh;overflow:auto;border-radius:0;padding:22px 34px}
+.race-top{display:flex;align-items:center;gap:16px;margin-bottom:10px}
+.race-hare{width:88px;height:88px;object-fit:contain;flex:none}
+.race-top>div:nth-child(2){flex:1;min-width:0}
+.race-title{font-size:clamp(22px,2.6vw,34px);font-weight:900;color:#3b2a1a}
+.race-sub{color:#6b5a48;font-size:15px;margin-top:2px}
+.race-fin{font-size:20px;background:#fff;border:2px solid #E9D8C0;border-radius:999px;padding:8px 18px;white-space:nowrap}
+.race-fin b{color:var(--acc);font-size:26px}
+.race-track{position:relative;border-radius:18px;overflow:hidden;background:#8BC58A;padding:14px 0 10px;border:3px solid #6FAE6E}
+.race-track .lane{--h:clamp(30px,calc((100vh - 270px) / var(--rows)),58px);display:flex;align-items:center;height:var(--h);padding:0 120px 0 10px;position:relative}
+.race-track .lane .who{width:110px;flex:none;font-weight:800;color:#1f3a1f;font-size:clamp(13px,1.3vw,17px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#ffffffcc;border-radius:8px;padding:2px 8px;margin-right:8px}
+.race-track .road{position:relative;flex:1;height:84%;background:#E7B98A;border-top:2px dashed #fff8;border-bottom:2px dashed #fff8}
+.race-track .lane:nth-child(even) .road{background:#E2AE7C}
+.race-track .runner{position:absolute;bottom:-6%;height:175%;z-index:1;aspect-ratio:1;object-fit:contain;left:0;transition:left 1.8s cubic-bezier(.2,.8,.25,1) var(--d,0ms);filter:drop-shadow(0 2px 1px #0002)}
+.race-track .runner.go{left:calc(var(--p) * (100% - 1.5 * var(--h)));animation:waddle .35s ease-in-out var(--d,0ms) 5 alternate}
+@keyframes waddle{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-8%) rotate(3deg)}}
+.race-track .lane.end .runner{animation:none}
+.race-track .cnt{position:absolute;right:-108px;top:50%;transform:translateY(-50%);font-weight:900;font-size:clamp(13px,1.3vw,18px);color:#1f3a1f;background:#fff;border-radius:999px;padding:1px 10px}
+.race-track .lane.end .cnt{background:#FFD54A}
+.race-track::after{content:"";position:absolute;top:0;bottom:0;right:118px;width:16px;background:repeating-conic-gradient(#222 0 25%,#fff 0 50%) 0 0/16px 16px;opacity:.9}
+.race-fin img{width:44px;height:44px;vertical-align:middle;margin:-10px 4px -8px -6px}
+.race-ctl{margin-top:12px;gap:10px;align-items:center}
+@media (prefers-reduced-motion:reduce){.race-track .runner{transition:none}.race-track .runner.go{animation:none}}
+@media (max-width:700px){.race-track .lane{padding-right:64px}.race-track .lane .who{width:64px}.race-track .cnt{right:-58px}.race-track::after{right:62px}.race-hare{width:56px;height:56px}}
