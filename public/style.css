@@ -260,6 +260,11 @@ button.lkqr:hover .zoomhint{opacity:1}
 .pvbar{position:sticky;top:var(--header-h,56px);z-index:4;background:#efe6ff;border:1px solid #cdb6f5;border-radius:12px;padding:6px 12px;margin:8px 0;display:flex;gap:8px;align-items:center;font-size:14px}
 .pvbar span.pvt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pvbar select{max-width:320px;padding:5px 8px;font-size:14px}
+/* 좁은 화면: 줄바꿈 — 1줄 ‘← 교사 화면’+안내, 2줄 시험 고르기 */
+.pvbar{flex-wrap:wrap}
+.pvbar .btn{flex:none;white-space:nowrap}
+.pvbar span.pvt{flex:1 1 180px}
+.pvbar select{flex:1 1 220px;min-width:0}
 
 /* 로그인 화면 즐겨찾기 버튼 (가운데 아래) */
 .favbtn{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.08)}

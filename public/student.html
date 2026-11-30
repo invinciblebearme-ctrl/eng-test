@@ -301,13 +301,13 @@ async function previewMode(id) {
   let key;
   try { key = (await api('/api/t/key', null, tt)).concepts; } catch (e) { app.innerHTML = `<div class="notice">${esc(e.message)} <a href="/teacher">교사 화면으로 가기</a></div>`; return; }
   MEDIA_TOKEN = tt;
-  const c = key.find((x) => x.id === id); if (!c) { app.innerHTML = '<div class="notice">시험을 찾을 수 없어요.</div>'; return; }
+  const c = key.find((x) => x.id === id); if (!c) { app.innerHTML = '<div class="notice">시험을 찾을 수 없어요. <a href="/teacher">교사 화면으로 가기</a></div>'; return; }
   c.questions.forEach((q) => { if (q.t === 'multi') q.blanks = q.a.length; });
   const same = key.filter((x) => x.grade === c.grade);
   $('#ttl').textContent = `${c.grade}학년 2학기 영어 · 교사 미리보기`;
   document.title = '미리보기 · ' + c.title;
   const ans = c.questions.map(blankAnswerFor);
-  app.innerHTML = `<div class="pvbar"><span class="pvt"><b>${ico('eye', 15)} 교사 미리보기</b> · 풀어 볼 수 있지만 <b>제출·저장되지 않아요</b></span>
+  app.innerHTML = `<div class="pvbar"><button type="button" class="btn sm" id="pvBack" title="미리보기를 닫고 교사 화면으로">← 교사 화면</button><span class="pvt"><b>${ico('eye', 15)} 교사 미리보기</b> · 풀어 볼 수 있지만 <b>제출·저장되지 않아요</b></span>
       <select id="pvSel" class="field" aria-label="미리보기 시험 선택">${same.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.kind === 'concept' ? `개념 ${x.no || x.id} · ${x.title}` : x.title)}</option>`).join('')}</select></div>
     <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + (c.no || c.id) + ' · ' : ''}${esc(c.title)}</h2><p class="lead">${esc(c.lead || '')}</p>
     <div class="notice small">${ico('lock', 14)} 학생에게는 아래 정리가 <b>문제를 낸 뒤에만</b> 보여요. (교사 미리보기라서 보임)</div>
@@ -318,7 +318,9 @@ async function previewMode(id) {
   bindSpeak($('#sum'));
   app.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => speak(b.dataset.say)));
   c.questions.forEach((q, i) => renderInput(q, i, ans, app.querySelector(`#q${i} .ans`)));
-  $('#pvSel').onchange = () => { location.search = '?preview=' + $('#pvSel').value; };
+  $('#pvSel').onchange = () => { location.replace('/?preview=' + $('#pvSel').value); };   // 기록을 늘리지 않아야 '← 교사 화면'이 탭을 닫을 수 있음
+  // 교사 화면에서 새 탭으로 열었으면 이 탭을 닫아 원래 자리로, 닫히지 않으면(주소로 연 경우 등) 교사 화면으로 이동
+  $('#pvBack').onclick = () => { if (history.length <= 1) window.close(); setTimeout(() => { location.href = '/teacher'; }, 200); };
   $('#pvKey').onclick = () => { const show = $('#pvKey').textContent.includes('보기'); app.querySelectorAll('.pvans').forEach((x) => (x.hidden = !show)); $('#pvKey').innerHTML = show ? `${ico('eyeOff', 16)} 정답 숨기기` : `${ico('eye', 16)} 정답 보기`; };
   $('#pvReset').onclick = () => previewMode(id);
   $('#pvTry').onclick = async () => {
