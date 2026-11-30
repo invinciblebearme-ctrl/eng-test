@@ -329,6 +329,14 @@ button.lkqr:hover .zoomhint{opacity:1}
 .tnote.pop{animation:tnpop .6s cubic-bezier(.2,.75,.2,1) both}
 @keyframes tnpop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .badge.note{background:#FFF4EC;color:var(--acc);border:1px solid #F2A47F}
+/* 새 선생님 말씀: 진한 배지·첫 화면 알림 상자·메뉴 숫자 */
+.badge.note.new{background:var(--acc);color:#fff;border-color:var(--acc);animation:notepulse 1.6s ease-in-out 3}
+@keyframes notepulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 25%,transparent)}}
+@media (prefers-reduced-motion:reduce){.badge.note.new{animation:none}}
+.newnote{display:flex;gap:14px;align-items:center;margin:6px 0 14px;padding:14px 18px;background:#FFF4EC;border:2px solid #F2A47F;border-left:8px solid var(--acc);border-radius:16px}
+.newnote .illus-teacher{width:52px;height:52px;flex:none}
+.newnote .nlist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ndot{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--acc);color:#fff;font-size:12px;font-weight:800}
 .badge.draft{background:var(--infobg);color:var(--info);border:1px solid #c9d8f8}
 @media print{.tnote{background:#fff;border:2px solid #999;border-left:8px solid #555}.tnote .tnh{color:#333}.tnote p{font-size:14px}.tile,.card,.q,.opt,.chip{box-shadow:none!important;transform:none!important}}
 

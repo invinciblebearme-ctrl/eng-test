@@ -121,6 +121,8 @@ async function getStudent(env, id, { teacher } = {}) {
   return teacher ? r[0] : st;
 }
 // 학생에게 보여 줄 제출 (채점 확정 전에는 점수·정답 없음)
+// 선생님 말씀 짧은 지문(바뀌면 학생 화면에 '새 말씀') — 글 자체는 보내지 않음
+const noteKey = (t) => { let h = 2166136261; for (const ch of String(t)) h = Math.imul(h ^ ch.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 function studentSub(c, s) {
   const out = { answers: s.answers, status: s.status };
   if (s.status === 'graded') {
@@ -389,7 +391,7 @@ export default {
           sbAll(env, `submission_history?select=concept,attempt&student_id=eq.${st.id}`),
         ]);
         const retake = {}; for (const h of hist) retake[h.concept] = Math.max(retake[h.concept] || 0, h.attempt);
-        return json({ student: st, retake, submissions: subs.map((s) => ({ concept: s.concept, status: s.status, submitted_at: s.submitted_at, attempt: s.attempt, score: s.status === 'graded' ? marksOf(s).filter(Boolean).length : null, note: s.status === 'graded' && !!s.feedback })) });
+        return json({ student: st, retake, submissions: subs.map((s) => ({ concept: s.concept, status: s.status, submitted_at: s.submitted_at, attempt: s.attempt, score: s.status === 'graded' ? marksOf(s).filter(Boolean).length : null, note: s.status === "graded" && s.feedback ? noteKey(s.feedback) : false })) });
       }
       // 결과 모아 보기: 채점 확정된 것만 한 번에 {items:[{concept: 공개 세트(문항 포함), submission}]}
       if (p === '/api/submissions') {

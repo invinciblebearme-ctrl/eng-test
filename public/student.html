@@ -460,13 +460,23 @@ function login(msg) {
   };
 }
 
+// ---------- 새 선생님 말씀: 이 기기에서 아직 열어 보지 않은 말씀 ----------
+const noteSeenKey = () => 'eng4-noteseen-' + (ME ? ME.id : '');
+const noteSeen = () => { try { return JSON.parse(safeGetLS(noteSeenKey()) || '{}'); } catch { return {}; } };
+const isNewNote = (id) => { const s = SUBS[id]; return !!(s && s.note && noteSeen()[id] !== s.note); };
+function markNoteSeen(id) {
+  const s = SUBS[id]; if (!s || !s.note) return;
+  const m = noteSeen(); if (m[id] === s.note) return;
+  m[id] = s.note; safeSetLS(noteSeenKey(), JSON.stringify(m));
+}
+
 function tileState(s, c) {
   const n = questionCountOf(c);
   if (!s && c.open === false) {
     return { badge: `<span class="badge">${ico('lock', 13)} 아직 열리지 않았어요</span>`, cta: '열리면 풀 수 있어요' };
   }
   if (s && s.status === 'graded') {
-    const note = s.note ? ` <span class="badge note">${ico('chat', 13)} 선생님 말씀</span>` : '';
+    const note = !s.note ? '' : isNewNote(c.id) ? ` <span class="badge note new">${ico('chat', 13)} 새 선생님 말씀</span>` : ` <span class="badge note">${ico('chat', 13)} 선생님 말씀</span>`;
     return {
       badge: `<span class="badge ${s.score >= n * 0.8 ? 'ok' : 'no'}">채점 완료 · ${s.score}/${n}</span>${note}`,
       cta: '결과 확인 →',
@@ -511,10 +521,14 @@ function home() {
   const doneOpen = openSets.filter((c) => SUBS[c.id]).length;
   const closedDone = CONCEPTS.filter((c) => c.open === false && SUBS[c.id]).length;
   const pct = openSets.length ? (doneOpen / openSets.length * 100) : 0;
-  app.innerHTML = `<div class="home-hero"><img class="illus illus-home" src="/img/mascot-cheer.jpg" alt=""><h2>${esc(ME.name)}, 오늘도 화이팅!</h2></div>
+  const newNotes = CONCEPTS.filter((c) => isNewNote(c.id));
+  const newIn = (m) => newNotes.filter((c) => (m === 'concept') === (c.kind === 'concept')).length;
+  const dot = (m) => (newIn(m) ? ` <span class="ndot" aria-label="새 선생님 말씀 ${newIn(m)}개">${newIn(m)}</span>` : '');
+  const noteBox = newNotes.length ? `<div class="newnote" role="status"><img class="illus illus-teacher" src="/img/teacher-avatar.jpg" alt=""><div><b>선생님이 새 말씀을 남기셨어요 (${newNotes.length}개)</b><div class="nlist">${newNotes.map((c) => `<button type="button" class="btn sm" data-k="${c.id}">${ico('chat', 14)} ${esc(c.kind === 'concept' ? `개념 ${c.no || c.id} · ${c.title}` : c.title)}</button>`).join('')}</div></div></div>` : '';
+  app.innerHTML = `<div class="home-hero"><img class="illus illus-home" src="/img/mascot-cheer.jpg" alt=""><h2>${esc(ME.name)}, 오늘도 화이팅!</h2></div>${noteBox}
   <p class="lead">세트를 눌러 문제를 풀거나 결과를 확인해요. <span class="small">(기본 개념은 채점 전까지 다시 낼 수 있고, 단어·철자·단원평가는 1회 평가예요)</span></p>
   <div class="bar"><b>열린 시험 제출 ${doneOpen} / ${openSets.length}</b>${closedDone ? ` <span class="small muted">(닫힌 시험 제출 ${closedDone}건)</span>` : ''}<div class="progress" role="progressbar" aria-label="열린 시험 제출 진행률" aria-valuenow="${doneOpen}" aria-valuemin="0" aria-valuemax="${openSets.length}"><i style="width:${pct}%"></i></div><button type="button" class="btn sm" id="rf">${ico('retry', 14)} 새로고침</button><button type="button" class="btn sm" id="allr">${ico('note', 14)} 내 결과 모아 보기·출력</button></div>
-  ${hasConcepts ? `<div class="tabs menu" role="tablist" aria-label="시험 분류"><button type="button" role="tab" aria-selected="${MENU === 'concept'}" class="tab ${MENU === 'concept' ? 'on' : ''}" data-menu="concept">${ico('book', 17)} 기본 개념</button><button type="button" role="tab" aria-selected="${MENU === 'unit'}" class="tab ${MENU === 'unit' ? 'on' : ''}" data-menu="unit">${ico('note', 17)} 단원 평가</button></div>` : `<h3 class="grp">${ico('note', 19)} 단원 평가</h3>`}
+  ${hasConcepts ? `<div class="tabs menu" role="tablist" aria-label="시험 분류"><button type="button" role="tab" aria-selected="${MENU === 'concept'}" class="tab ${MENU === 'concept' ? 'on' : ''}" data-menu="concept">${ico("book", 17)} 기본 개념${dot("concept")}</button><button type="button" role="tab" aria-selected="${MENU === 'unit'}" class="tab ${MENU === 'unit' ? 'on' : ''}" data-menu="unit">${ico("note", 17)} 단원 평가${dot("unit")}</button></div>` : `<h3 class="grp">${ico('note', 19)} 단원 평가</h3>`}
   ${MENU === 'unit' ? UNITS.map((u) => {
     const sets = CONCEPTS.filter((c) => c.ukey === u.key);
     const word = sets.find((c) => c.kind === 'word'), exams = sets.filter((c) => c.kind === 'exam');
@@ -850,7 +864,10 @@ function showResult(c, sub, qa) {
   const perfect = sub.score === c.questions.length;
   qa.innerHTML = `<div class="bar noprint" style="margin-top:24px"><h2 style="margin:0;flex:1;display:flex;align-items:center">${perfect ? '<img class="illus illus-badge" src="/img/badge-celebrate.jpg" alt="">' : `${ico('check', 22)}&nbsp;`}채점 결과: ${sub.score} / ${c.questions.length}</h2>${wrong.length ? `<button type="button" class="btn" id="retry">${ico('retry', 15)} 틀린 문제 다시 풀기 (${wrong.length}문제)</button> ` : ''}<button type="button" class="btn pri" id="prt">${ico('print', 15)} 결과 출력하기</button></div>
     <div class="result">${resultHeadHTML(c, sub, ME)}${fb}${resultItemsHTML(c, sub, sub.correct)}</div>`;
-  if (fb) setTimeout(() => { const n = qa.querySelector('.tnote'); if (n) n.classList.add('pop'); }, 50);
+  // 새 말씀이면 정리(개념 세트는 길어요) 아래에 묻히지 않게 그 자리로 내려 주고, 읽은 것으로 표시
+  const fresh = fb && isNewNote(c.id);
+  if (fb) setTimeout(() => { const n = qa.querySelector('.tnote'); if (n) { n.classList.add('pop'); if (fresh) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 50);
+  if (fb) markNoteSeen(c.id);
   qa.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => speak(b.dataset.say)));
   $('#prt').onclick = () => printOnly(qa.querySelector('.result'));
   if (wrong.length) $('#retry').onclick = () => retryQuiz(c, sub, wrong, qa);

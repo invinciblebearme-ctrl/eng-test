@@ -285,7 +285,7 @@ function mediaHTML(q) {
 }
 
 const fillPattern = (pat, letters) => { let k = 0; return pat.split(' ').map((t) => (t === '__' ? (letters[k++] || '_') : t === '/' ? ' ' : t)).join(''); };
-const qLabel = (c) => (c.kind === 'word' ? `${c.unit} 단어 시험` : c.kind === 'spelltest' ? `${c.unit} 철자 시험` : c.kind === 'exam' ? `${c.unit} 단원평가` : `개념 ${c.id}`);
+const qLabel = (c) => (c.kind === 'word' ? `${c.unit} 단어 시험` : c.kind === 'spelltest' ? `${c.unit} 철자 시험` : c.kind === 'exam' ? `${c.unit} 단원평가` : `개념 ${c.no || c.id}`);
 // 문제에 딸린 보조 표시 (빈칸 낱말, 알파벳 카드) — 교사 화면용
 const qExtra = (q) => (q.audio ? ` <audio controls preload="none" src="${mediaUrl(q.audio)}" style="height:28px;vertical-align:middle;max-width:220px"></audio>` : '') + [q.img, ...(q.imgs || []), ...(q.optImg || [])].filter(Boolean).map((x) => ` <img src="${mediaUrl(x)}" style="height:44px;vertical-align:middle;border-radius:6px">`).join('') + (q.pat ? ` <b>${esc(q.pat)}</b> (${esc(q.mean)})` : '') + (q.t === 'order' && q.join === '' ? ` <span class="muted">[${q.words.map(esc).join(' / ')}]</span>` : '');
 function answerToText(q, a) {
@@ -299,7 +299,7 @@ function answerToText(q, a) {
 // ---------- 결과지 (학생 화면·교사 일괄 출력 공용) ----------
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }) : '');
 const optPic = (q, label) => { if (!q.optImg || !label) return ''; const k = q.opts.indexOf(label); return k >= 0 ? `<img class="ansimg" src="${mediaUrl(q.optImg[k])}" alt="">` : ''; };
-const setTitle = (c) => (c.kind === 'concept' ? `개념 ${c.id} · ${c.title}` : c.title);
+const setTitle = (c) => (c.kind === 'concept' ? `개념 ${c.no || c.id} · ${c.title}` : c.title);
 const who = (st) => `${st.grade}학년 ${st.class_no}반 ${st.number}번 <b>${esc(st.name)}</b>`;
 function resultHeadHTML(c, sub, st) {
   return `<div class="rhead"><div class="rtitle">${esc(setTitle(c))}</div>
