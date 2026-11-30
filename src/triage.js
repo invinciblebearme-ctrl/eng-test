@@ -20,6 +20,16 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 
+// 띄어쓰기가 정답과 다른지 (철자도 틀린 답에서 '띄어쓰기도 다름'을 알려 주려고)
+//  TOMATO S ↔ tomatoes, it srad ↔ It's red → 다름 / It's rad ↔ It's red, watching TVv ↔ watching TV → 같음
+const wordsOf = (s) => lower(s).replace(/[.,!?'"~·\-]/g, '').split(/\s+/).filter(Boolean);
+export function spaceDiff(ans, key) {
+  const a = wordsOf(ans), k = wordsOf(key);
+  if (a.length !== k.length) return true;
+  const cuts = (w) => w.slice(0, -1).reduce((o, x) => [...o, (o[o.length - 1] || 0) + x.length], []).join();
+  return cuts(a) !== cuts(k) && !a.every((x, i) => lev(x, k[i]) <= 1);
+}
+
 // 학생 답 하나와 허용 정답들 비교 → 'exact' | 'case' | 이유 문자열(애매) | null(확실한 오답)
 export function closeness(ans, accepted, cs) {
   const A = compact(ans);
@@ -37,7 +47,7 @@ export function closeness(ans, accepted, cs) {
     // 철자: 6자 이하 낱말은 1자, 더 긴 말은 2자 차이까지 (forty↔fifty처럼 다른 낱말이 되는 것은 제외)
     const limit = C.length <= 6 ? 1 : 2, d = C.length >= 3 ? lev(A, C) : 99;
     const hangul = /[가-힣]/.test(C), minLen = hangul ? 1 : 2, extra = hangul ? 4 : 14;
-    if (d <= limit) best = best && best !== 'case' ? best : `철자 ${d}자 차이`;
+    if (d <= limit) best = best && best !== 'case' ? best : `${!hangul && spaceDiff(ans, x) ? '띄어쓰기 + ' : ''}철자 ${d}자 차이`;
     else if ((A.includes(C) || C.includes(A)) && Math.min(A.length, C.length) >= minLen && Math.abs(A.length - C.length) <= extra) best = best && best !== 'case' ? best : '말을 덧붙이거나 빠뜨림';
   }
   return best === 'case' ? null : best;

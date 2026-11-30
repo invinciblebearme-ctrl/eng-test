@@ -43,5 +43,10 @@ for (const [cid, n, a, want] of cases) {
   if (got !== want) bad++;
   console.log(got === want ? 'ok ' : 'BAD', `${cid}-${n}`, JSON.stringify(a), '→', r || '(보내지 않음)');
 }
+// 이유 문구: 띄어쓰기도 다르면 함께 알림
+for (const [cid, n, a, want] of [[34, 15, 'TOMATO S', '띄어쓰기 + 철자 1자 차이'], [32, 14, "It's rad", '철자 1자 차이'], [13, 10, 'watchingTV', '띄어쓰기·문장부호 차이']]) {
+  const r = aiReason(Q(cid, n), a); if (r !== want) bad++;
+  console.log(r === want ? 'ok ' : 'BAD', `${cid}-${n}`, JSON.stringify(a), '→', r);
+}
 console.log(bad ? `${bad} wrong` : 'ALL OK');
 process.exit(bad ? 1 : 0);
