@@ -612,7 +612,7 @@ async function concept(id) {
     if (s && c.locked) { qa.innerHTML = `<div class="notice ok">${ico('check', 15)} 시험을 냈어요. 선생님이 채점하면 결과를 볼 수 있어요.</div>`; return; }
     const hasDraft = ME && hasActiveDraft(ME.id, c);
     qa.innerHTML = `${s ? '<div class="notice">제출했어요. 선생님이 채점하기 전까지는 고쳐서 다시 낼 수 있어요.</div>' : ''}
-      <div class="sticky-foot"><button type="button" class="btn pri" id="go">${ico('pen', 16)} ${c.kind === 'concept' ? '확인 문제' : '시험'} ${hasDraft ? '이어서 풀기' : (!s && RETAKE[c.id] ? `다시 풀기 (${RETAKE[c.id] + 1}차)` : '풀기')} (${n}문제)</button></div>`;
+      <div class="sticky-foot"><button type="button" class="btn pri" id="go">${ico('pen', 16)} ${s && !hasDraft ? '답 고쳐서 다시 내기' : `${c.kind === 'concept' ? '확인 문제' : '시험'} ${hasDraft ? '이어서 풀기' : (!s && RETAKE[c.id] ? `다시 풀기 (${RETAKE[c.id] + 1}차)` : '풀기')}`} (${n}문제)</button></div>`;
     $('#go').onclick = async () => {
       const goBtn = $('#go'); goBtn.disabled = true;
       let prev = null;
