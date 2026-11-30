@@ -419,9 +419,30 @@ const BASE_CONCEPTS = [
   },
 ];
 
+// [보충] 개념 10을 다시: 숫자(4:30) 대신 영어로 It’s ___ ___. (화면 번호 17, 개념 16 다음)
+const HOUR_EN = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const MIN_EN = { 30: 'thirty', 40: 'forty' };
+const CLOCK_SUPPLEMENT = {
+  id: 39, no: 17, unit: '10단원', title: '[보충] 바늘 시계 읽고 영어로 말하기',
+  lead: '시계를 보고 It’s + 시 + 분. 으로 써요. (짧은 바늘 = 시, 긴 바늘 = 분)',
+  summary: `
+<div class="cards">
+  <div class="card center"><div class="clocks">{{clock:4:30}}<div class="en">It’s four thirty.</div></div><div class="clocks">{{clock:9:40}}<div class="en">It’s nine forty.</div></div></div>
+  <div class="card"><h4>읽는 방법</h4><ul>
+    <li>첫 칸 = <b>시</b> (짧은 바늘), 둘째 칸 = <b>분</b> (긴 바늘)</li>
+    <li>긴 바늘 6 → 30분 = <span class="en">thirty</span> · 긴 바늘 8 → 40분 = <span class="en">forty</span> (fourty ✗)</li>
+    <li>짧은 바늘이 두 숫자 사이에 있으면 <b>지나온</b> 숫자가 시예요.</li></ul></div>
+</div>
+<table class="tbl"><tr class="hd">${HOUR_EN.slice(1).map((_, i) => `<th>${i + 1}</th>`).join('')}</tr><tr>${HOUR_EN.slice(1).map((w) => `<td class="en">${w}</td>`).join('')}</tr></table>`,
+  questions: [
+    [4, 30], [9, 40], [3, 30], [10, 40], [5, 30], [7, 30], [2, 40], [1, 40], [11, 30], [8, 40],
+  ].map(([h, m]) => ({ t: 'multi', q: '시계를 보고 영어로 쓰세요.  It’s ___ ___ .', clock: [h, m], a: [[HOUR_EN[h]], [MIN_EN[m]]] })),
+};
+
 // 기본 개념 1~16(4학년)·31~38(3학년, 화면 번호 1~8) + 단원별 낱말 17~22
 export const CONCEPTS = [
   ...BASE_CONCEPTS.map((c) => ({ grade: 4, kind: 'concept', short: '개념' + c.id, ...c })),
+  { grade: 4, kind: 'concept', short: '개념' + CLOCK_SUPPLEMENT.no, ...CLOCK_SUPPLEMENT },
   ...G3_CONCEPTS.map((c) => ({ grade: 3, kind: 'concept', short: '개념' + c.no, ...c })),
   ...WORD_SETS,
   ...EXAMS,

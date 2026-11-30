@@ -34,6 +34,7 @@ t(23,3,['eleven','11, 열하나'],true); t(26,11,['Can you skate?','넌 스케�
 t(24,1,['brother','오빠'],true); t(24,1,['brother',''],false); t(24,1,['bother','남자 형제'],false); t(24,2,['for','~를 위해'],true); t(24,2,['for','를위해'],true);
 t(24,11,['Who is she?','그녀는 누구니?'],true); t(24,12,["He's my dad.",'그는 내 아빠야.'],true); t(24,12,['he is my dad','그는 내 아빠야'],false); t(23,14,['It’s ten thirty.','10시 30분이야.'],true);
 t(32,14,'It is red.',true); t(32,14,'Its red',false); t(32,14,'It’s red.',true); t(34,15,'tomatos',false); t(36,12,'is not',true); t(38,13,'cannot',true); t(38,14,'I can run',true); t(31,10,'Pink',true);
+t(39,1,['four','thirty'],true); t(39,1,['Four','Thirty'],true); t(39,1,['4','30'],false); t(39,2,['nine','fourty'],false); t(39,1,['thirty','four'],false);
 console.log('pending answers:', pending.length, pending.join(' '));
 console.log(n, 'questions;', bad ? bad + ' problems' : 'ALL OK');
 process.exit(bad ? 1 : 0);
