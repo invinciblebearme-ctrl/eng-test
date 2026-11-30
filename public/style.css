@@ -253,7 +253,7 @@ button.lkqr:hover .zoomhint{opacity:1}
 .qrzoom .box{max-width:620px;text-align:center;background:#fff}
 .qrzoom .box:fullscreen{max-width:none;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .qz-top{color:var(--muted);font-size:16px}.qz-title{font-size:26px;font-weight:900;margin:6px 0 10px}
-.qz-qr svg{width:min(70vh,440px);height:min(70vh,440px)}
+.qz-qr svg{width:min(70vh,440px,calc(100vw - 80px));height:min(70vh,440px,calc(100vw - 80px))}
 .qrzoom .box:fullscreen .qz-qr svg{width:72vh;height:72vh}
 .qz-url{font-size:20px;margin:8px auto;display:block;text-align:center}.qz-help{color:#555;margin:6px 0}
 
@@ -267,7 +267,8 @@ button.lkqr:hover .zoomhint{opacity:1}
 .pvbar select{flex:1 1 220px;min-width:0}
 
 /* 로그인 화면 즐겨찾기 버튼 (가운데 아래) */
-.favbtn{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.favbar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:6;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+.favbtn{border:2px solid var(--line);background:#fff;border-radius:999px;padding:12px 26px;font-size:18px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.08)}
 .favbtn:hover{border-color:var(--acc);color:var(--acc)}
 .center-screen{padding-bottom:90px}
 .fav-how{background:var(--bg);border-radius:14px;padding:18px;margin:14px 0}

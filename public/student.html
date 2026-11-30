@@ -370,6 +370,37 @@ function logout(clearDrafts = true) {
 $('#out').onclick = () => { if (confirm('나갈까요? 저장하지 않은 임시답안은 이 기기에서 지워져요.')) logout(true); };
 
 // ⭐ 즐겨찾기 추가: 브라우저가 사이트의 즐겨찾기 추가를 막으므로, 기기에 맞는 방법을 크게 안내
+// 첫 화면 주소를 큰 QR로 (교실 화면에 띄우고 학생이 휴대폰·태블릿으로 찍어 들어오게). QR 도구는 누를 때만 불러옴
+let qrLib = null;
+const loadQR = () => qrLib || (qrLib = new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = '/qr.js';
+  s.onload = () => ok(); s.onerror = () => { qrLib = null; no(new Error('QR을 만들지 못했어요. 인터넷 연결을 확인해 주세요.')); };
+  document.head.appendChild(s);
+}));
+async function showSiteQR() {
+  const url = location.origin + '/';
+  try { await loadQR(); } catch (e) { return toast(e.message, 'error'); }
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  openAccessibleModal({
+    id: 'qrModal',
+    label: 'QR로 보여주기',
+    initialFocusSelector: '#qrOk',
+    html: `<div class="box">
+      <div class="qz-top">2학기 영어 · 확인 문제</div>
+      <div class="qz-title">QR을 찍어서 들어와요</div>
+      <div class="qz-qr">${q.createSvgTag({ cellSize: 10, margin: 2, scalable: true })}</div>
+      <p class="qz-url">${esc(url.replace(/\/$/, ''))}</p>
+      <div class="qz-help">${ico('phone', 14)} 카메라로 QR을 찍은 뒤, 이름과 학생 계정 ID로 들어가요</div>
+      <div class="bar" style="justify-content:center"><button type="button" class="btn" id="qrFull">${ico('search', 14)} 전체 화면</button><button type="button" class="btn pri" id="qrOk">닫기</button></div></div>`,
+    onMount: (m, close) => {
+      m.querySelector('#qrOk').onclick = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); close(true); };
+      m.classList.add("qrzoom"); const full = m.querySelector("#qrFull"), box = m.querySelector(".box");
+      if (!box.requestFullscreen) full.hidden = true;
+      full.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : box.requestFullscreen()).catch(() => {});
+    },
+  });
+}
+
 function showBookmarkHelp() {
   const ua = navigator.userAgent, url = location.origin + '/';
   const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -414,8 +445,9 @@ function login(msg) {
     <div id="lmsg" role="alert">${msg ? `<div class="notice">${esc(msg)}</div>` : ''}</div>
     <button class="btn pri" style="width:100%;margin-top:6px">들어가기</button>
   </form></div>
-  <button type="button" class="favbtn" id="fav">${ico('star', 18)} 즐겨찾기 추가</button>`;
+  <div class="favbar"><button type="button" class="favbtn" id="fav">${ico('star', 18)} 즐겨찾기 추가</button><button type="button" class="favbtn" id="qrShow">${ico('phone', 18)} QR로 보여주기</button></div>`;
   $('#fav').onclick = showBookmarkHelp;
+  $('#qrShow').onclick = showSiteQR;
   $('#nm').focus();
   $('#lf').onsubmit = async (e) => {
     e.preventDefault();
