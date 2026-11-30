@@ -12,6 +12,11 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1p
 header.top .wrap{display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;flex-wrap:wrap}
 header.top h1{font-size:18px;margin:0;flex:1;min-width:200px}
 header.top h1 .dag{color:var(--acc)}
+/* 교사 머리줄(기본 테마들): 1줄 제목 + 오른쪽 끝 로그아웃 · 2줄 메뉴 · 3줄 테마·위젯 등 작은 버튼 */
+html:not([data-theme="refined"]):not([data-theme="mono"]) body.role-teacher header.top h1{order:0}
+html:not([data-theme="refined"]):not([data-theme="mono"]) body.role-teacher header.top #out{order:1;margin-left:auto}
+html:not([data-theme="refined"]):not([data-theme="mono"]) body.role-teacher header.top nav.tabs{order:2;flex:1 0 100%}
+html:not([data-theme="refined"]):not([data-theme="mono"]) body.role-teacher header.top .wrap > :not(h1):not(nav):not(#out){order:3}
 .btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 16px;font-weight:600}
 .btn:hover{border-color:var(--acc)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
