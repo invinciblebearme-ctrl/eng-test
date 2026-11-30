@@ -596,16 +596,16 @@ function drawDash(d) {
   </div>
   <div class="dash2">
     ${AN.cls === 0 ? `<section class="panel"><h3>반별 평균 정답률</h3>${byClass.map((x) => `<div class="hrow"><span class="hl">${x.cn}반</span>${barHTML(x.rate, x.n ? pct(x.rate) + '%' : '-', `${x.cn}반 · 제출 ${x.n}건 · 학생 ${x.students}명`)}<span class="hn">${x.n}건</span></div>`).join('')}</section>` : ''}
-    <section class="panel" ${AN.cls === 0 ? '' : 'style="grid-column:1/-1"'}><h3>${AN.kind === 'concept' ? '개념별' : '시험별'} 평균 정답률</h3>${bySet.map((x) => `<div class="hrow"><span class="hl" title="${esc(setTitle(x.c))}">${esc(x.c.kind === 'concept' ? `개념 ${x.c.id}` : qLabel(x.c))}</span>${barHTML(x.rate, pct(x.rate) + '%', `${setTitle(x.c)} · 제출 ${x.n}건`)}<span class="hn">${x.n}건</span></div>`).join('')}</section>
+    <section class="panel" ${AN.cls === 0 ? '' : 'style="grid-column:1/-1"'}><h3>${AN.kind === 'concept' ? '개념별' : '시험별'} 평균 정답률</h3>${bySet.map((x) => `<div class="hrow"><span class="hl" title="${esc(setTitle(x.c))}">${esc(x.c.kind === 'concept' ? `개념 ${x.c.no || x.c.id}` : qLabel(x.c))}</span>${barHTML(x.rate, pct(x.rate) + '%', `${setTitle(x.c)} · 제출 ${x.n}건`)}<span class="hn">${x.n}건</span></div>`).join('')}</section>
   </div>
   <section class="panel"><h3>${ico('warn', 16)} 어려웠던 문항 Top ${hard.length}</h3>
     <table class="plain an-t"><tr><th>세트·번호</th><th>문제</th><th>정답</th><th style="width:22%">정답률</th><th>자주 나온 오답</th></tr>
-    ${hard.map((h) => `<tr><td><b>${esc(h.c.kind === 'concept' ? `개념 ${h.c.id}` : qLabel(h.c))}</b> ${h.i + 1}번</td><td class="small">${optLabel(h.q.q)}</td><td>${optLabel(h.q.answerText)}</td><td>${barHTML(h.rate, pct(h.rate) + '%', `${h.n}명 중 ${Math.round(h.rate * h.n)}명 정답`)}</td>
+    ${hard.map((h) => `<tr><td><b>${esc(h.c.kind === 'concept' ? `개념 ${h.c.no || h.c.id}` : qLabel(h.c))}</b> ${h.i + 1}번</td><td class="small">${optLabel(h.q.q)}</td><td>${optLabel(h.q.answerText)}</td><td>${barHTML(h.rate, pct(h.rate) + '%', `${h.n}명 중 ${Math.round(h.rate * h.n)}명 정답`)}</td>
       <td class="small">${h.wrongs.map(([t, n]) => `<span class="wa">${optLabel(t)} <b>${n}</b></span>`).join(' ') || '-'}</td></tr>`).join('')}</table>
     <p class="small muted">제출 3건 이상인 세트만 계산해요. 막대에 마우스를 올리면 인원이 보여요.</p></section>
   <div class="dash2">
     <section class="panel"><h3>${ico('users', 16)} 도움이 필요한 학생 <span class="muted small">(평균 60% 미만)</span></h3>
-      ${need.length ? `<table class="plain an-t"><tr><th>학생</th><th style="width:34%">평균</th><th>낮은 세트</th></tr>${need.slice(0, 15).map((x) => `<tr><td style="white-space:nowrap">${x.st.class_no}-${x.st.number} <b>${esc(x.st.name)}</b></td><td>${barHTML(x.rate, pct(x.rate) + '%', `${x.n}개 세트 평균`)}</td><td class="small">${x.low.map((c) => esc(c.kind === 'concept' ? `개념 ${c.id}` : qLabel(c))).join(', ')}</td></tr>`).join('')}</table>${need.length > 15 ? `<p class="small muted">외 ${need.length - 15}명</p>` : ''}` : '<div class="notice ok">모두 60% 이상이에요!</div>'}</section>
+      ${need.length ? `<table class="plain an-t"><tr><th>학생</th><th style="width:34%">평균</th><th>낮은 세트</th></tr>${need.slice(0, 15).map((x) => `<tr><td style="white-space:nowrap">${x.st.class_no}-${x.st.number} <b>${esc(x.st.name)}</b></td><td>${barHTML(x.rate, pct(x.rate) + '%', `${x.n}개 세트 평균`)}</td><td class="small">${x.low.map((c) => esc(c.kind === 'concept' ? `개념 ${c.no || c.id}` : qLabel(c))).join(', ')}</td></tr>`).join('')}</table>${need.length > 15 ? `<p class="small muted">외 ${need.length - 15}명</p>` : ''}` : '<div class="notice ok">모두 60% 이상이에요!</div>'}</section>
     <section class="panel"><h3>${ico('inbox', 16)} 아직 하나도 안 낸 학생 <span class="muted small">(${notYet.length}명)</span></h3>
       ${notYet.length ? `<div class="names">${notYet.map((st) => `<span class="nm">${st.class_no}-${st.number} ${esc(st.name)}</span>`).join('')}</div>` : '<div class="notice ok">모두 한 번 이상 냈어요.</div>'}</section>
   </div>`;
@@ -864,7 +864,7 @@ function openConfirm(visibleIds) {
           <option value="perfect" ${st.filter === 'perfect' ? 'selected' : ''}>만점인 것만</option>
           <option value="ai" ${st.filter === 'ai' ? 'selected' : ''}>AI 채점을 마친 것(+만점)만</option></select>`}</div>
       <div class="bar" style="margin:4px 0 6px"><b style="flex:1">시험 (${st.sel.size})</b><button class="btn sm" id="cfAll">대상 있는 것 전체</button><button class="btn sm ghost" id="cfNone">선택 해제</button></div>
-      <div class="pplist">${st.counts == null ? '<p class="muted">세는 중…</p>' : groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((c) => { const n = cnt(c.id); return `<label class="${n ? '' : 'muted'}"><input type="checkbox" data-cf="${c.id}" ${st.sel.has(c.id) ? 'checked' : ''} ${n ? '' : 'disabled'}> ${c.kind === 'concept' ? `${c.id}. ${esc(c.title)}` : kindName[c.kind]} <b>${n ? `${n}건` : ''}</b>${visibleIds.includes(c.id) ? ' <span class="small muted">· 지금 화면</span>' : ''}</label>`; }).join('')}`).join('')}</div>
+      <div class="pplist">${st.counts == null ? '<p class="muted">세는 중…</p>' : groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((c) => { const n = cnt(c.id); return `<label class="${n ? '' : 'muted'}"><input type="checkbox" data-cf="${c.id}" ${st.sel.has(c.id) ? 'checked' : ''} ${n ? '' : 'disabled'}> ${c.kind === 'concept' ? `${c.no || c.id}. ${esc(c.title)}` : kindName[c.kind]} <b>${n ? `${n}건` : ''}</b>${visibleIds.includes(c.id) ? ' <span class="small muted">· 지금 화면</span>' : ''}</label>`; }).join('')}`).join('')}</div>
       ${st.undo ? '' : `<label class="small" style="display:block;margin:6px 0"><input type="checkbox" id="cfDraft" ${st.useDraft ? 'checked' : ''}> ${ico('chat', 14)} AI 피드백 초안도 함께 학생에게 공개 (선생님이 쓴 말이 없는 것만)</label>`}
       <div class="bar"><span class="small">${st.undo ? '확정 취소' : '확정'}할 결과 <b style="font-size:18px">${total}건</b></span><span style="flex:1"></span>
         <button class="btn ${st.undo ? 'danger' : 'pri'}" id="cfGo" ${total ? '' : 'disabled'}>${st.undo ? `↩ ${total}건 확정 취소` : `✔ ${total}건 확정`}</button></div>
@@ -1041,7 +1041,7 @@ async function openPrintPanel(visibleIds) {
         <div><div class="bar" style="margin:0 0 6px"><b style="flex:1">학생 (${selSt.size}/${d.students.length})</b><button class="btn sm" id="stAll">전체 선택</button><button class="btn sm ghost" id="stNone">선택 해제</button></div>
           <div class="pplist">${d.students.map((st) => { const n = sets.filter((c) => has[st.id + ':' + c.id]).length; return `<label><input type="checkbox" data-st="${st.id}" ${selSt.has(st.id) ? 'checked' : ''}> ${st.number}. ${esc(st.name)} <span class="muted small">(${n})</span></label>`; }).join('')}</div></div>
         <div><div class="bar" style="margin:0 0 6px"><b style="flex:1">시험 (${selSet.size})</b><button class="btn sm" id="ssAll">제출 있는 것 전체</button><button class="btn sm ghost" id="ssNone">선택 해제</button></div>
-          <div class="pplist">${groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((c) => { const n = cntOf(c.id); return `<label class="${n ? '' : 'muted'}"><input type="checkbox" data-set="${c.id}" ${selSet.has(c.id) ? 'checked' : ''} ${n ? '' : 'disabled'}> ${c.kind === 'concept' ? `${c.id}. ${esc(c.title)}` : kindName[c.kind]} <span class="small muted">(${n}명 제출)</span></label>`; }).join('')}`).join('')}</div></div>
+          <div class="pplist">${groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((c) => { const n = cntOf(c.id); return `<label class="${n ? '' : 'muted'}"><input type="checkbox" data-set="${c.id}" ${selSet.has(c.id) ? 'checked' : ''} ${n ? '' : 'disabled'}> ${c.kind === 'concept' ? `${c.no || c.id}. ${esc(c.title)}` : kindName[c.kind]} <span class="small muted">(${n}명 제출)</span></label>`; }).join('')}`).join('')}</div></div>
       </div>
       <div class="bar"><label><input type="checkbox" id="pgOnly" ${onlyGraded ? 'checked' : ''}> 채점 확정된 결과만</label>
         <span class="small muted" style="margin-left:8px">내용:</span>
@@ -1240,7 +1240,7 @@ function zoomQR(c) {
   const u = testUrl(c.id), sh = shell('QR 크게 보기', null, () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }), m = sh.m;
   m.innerHTML = `<div class="modal qrzoom"><div class="box">
     <div class="qz-top">${GRADE}학년 2학기 영어 ${CLOSED.has(c.id) ? `<span class="badge no">${ico('lock', 13)} 지금 닫혀 있어요</span>` : ''}</div>
-    <div class="qz-title">${esc(c.kind === 'concept' ? `개념 ${c.id} · ${c.title}` : c.title)}</div>
+    <div class="qz-title">${esc(c.kind === 'concept' ? `개념 ${c.no || c.id} · ${c.title}` : c.title)}</div>
     <div class="qz-qr">${qrSVG(u, 10)}</div>
     <button class="qz-url linkbtn" data-copyurl="${u}" title="눌러서 복사">${u}</button>
     <div class="qz-help">${ico('phone', 14)} QR을 찍거나 주소를 입력한 뒤, 이름과 학생 계정 ID로 들어가요</div>
@@ -1263,7 +1263,7 @@ function linksView() {
       <div class="lk ${LINKSEL.ids.has(c.id) ? 'on' : ''} ${CLOSED.has(c.id) ? 'off' : ''}">
         <label class="lkchk"><input type="checkbox" data-lk="${c.id}" ${LINKSEL.ids.has(c.id) ? 'checked' : ''}> 출력</label>
         <button class="lkqr" data-zoom="${c.id}" title="눌러서 크게 보기">${qrSVG(testUrl(c.id), 3)}<span class="zoomhint">${ico('search', 11)} 크게</span></button>
-        <div class="lkinfo"><div class="small muted">${c.kind === 'concept' ? `개념 ${c.id}` : `${esc(c.unit)} · ${kindName[c.kind]}`}</div>
+        <div class="lkinfo"><div class="small muted">${c.kind === 'concept' ? `개념 ${c.no || c.id}` : `${esc(c.unit)} · ${kindName[c.kind]}`}</div>
           <b>${esc(c.title)}</b>
           <button class="lkurl linkbtn" data-copyurl="${testUrl(c.id)}" title="눌러서 복사">${testUrl(c.id)}</button>
           <div class="bar" style="margin:6px 0 0"><label class="sw2"><input type="checkbox" data-tog="${c.id}" ${CLOSED.has(c.id) ? '' : 'checked'}><i></i>${CLOSED.has(c.id) ? `${ico('lock', 13)} 닫힘` : `${ico('unlock', 13)} 열림`}</label></div>
@@ -1285,7 +1285,7 @@ function linksView() {
     if (!chosen.length) return alert('출력할 시험을 골라 주세요');
     $('#qrPrint').innerHTML = `<div class="qrcards">${chosen.map((c) => `<div class="qrcard">
         <div class="qc-top">${GRADE}학년 2학기 영어</div>
-        <div class="qc-title">${esc(c.kind === 'concept' ? `개념 ${c.id} · ${c.title}` : c.title)}</div>
+        <div class="qc-title">${esc(c.kind === 'concept' ? `개념 ${c.no || c.id} · ${c.title}` : c.title)}</div>
         <div class="qc-qr">${qrSVG(testUrl(c.id), 6)}</div>
         <div class="qc-url">${testUrl(c.id)}</div>
         <div class="qc-help">${ico('phone', 14)} QR을 찍거나 주소를 입력한 뒤, 이름과 학생 계정 ID로 들어가요</div></div>`).join('')}</div>`;
@@ -1303,7 +1303,7 @@ function keyView() {
   const c = sets.find((x) => x.id === KEYSEL);
   app.innerHTML = `<div class="ctx noprint">${gradeTabs()}<span style="flex:1"></span>${KEYSEL ? `<a class="btn sm" href="/?preview=${KEYSEL}" target="_blank">${ico('eye', 14)} 학생 화면으로 미리보기</a>` : ''}<button class="btn sm" onclick="print()">${ico('print', 14)} 이 세트 인쇄</button></div>
   <div class="layout2">
-    <nav class="side noprint">${groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((x) => `<button class="si ${x.id === KEYSEL ? 'on' : ''}" data-key="${x.id}">${x.kind === 'concept' ? `${x.id}. ${esc(x.title)}` : kindName[x.kind]}<span class="muted"> ${x.questions.length}</span></button>`).join('')}`).join('')}</nav>
+    <nav class="side noprint">${groups.map(([g, cs]) => `<div class="sg">${g}</div>${cs.map((x) => `<button class="si ${x.id === KEYSEL ? 'on' : ''}" data-key="${x.id}">${x.kind === 'concept' ? `${x.no || x.id}. ${esc(x.title)}` : kindName[x.kind]}<span class="muted"> ${x.questions.length}</span></button>`).join('')}`).join('')}</nav>
     <section>${c ? `<div class="card"><h3 style="margin-top:0">${c.kind === 'concept' ? qLabel(c) + ' · ' : ''}${esc(c.title)} <span class="muted small">(${esc(c.unit)}, ${c.questions.length}문제)</span></h3>
       <ol class="keylist">${c.questions.map((q) => `<li>${optLabel(q.q)}${qExtra(q)}${q.say ? ` <span class="muted">(${ico('sound', 13)} ${esc(q.say)})</span>` : ''}${q.clock ? ` <span class="muted">(시계 ${q.clock[0]}:${String(q.clock[1]).padStart(2, '0')})</span>` : ''}${q.money ? ` <span class="muted">(${q.money.c100 ? '100원×' + q.money.c100 : ''}${q.money.b1000 ? '1000원×' + q.money.b1000 : ''})</span>` : ''}${q.opts ? `<div class="muted small">[${q.opts.map(optLabel).join(' / ')}]</div>` : ''}<div>→ <b style="color:var(--ok)">${optLabel(q.answerText)}</b></div></li>`).join('')}</ol></div>` : '<p class="muted">문제가 없어요.</p>'}</section>
   </div>`;

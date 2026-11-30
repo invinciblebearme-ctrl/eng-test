@@ -12,6 +12,7 @@
 
 import { WORD_SETS, UNITS } from './words.js';
 import { EXAMS } from './exams.js';
+import { G3_CONCEPTS } from './grade3.js';
 export { UNITS };
 
 const BASE_CONCEPTS = [
@@ -418,9 +419,10 @@ const BASE_CONCEPTS = [
   },
 ];
 
-// 기본 개념 1~16 + 단원별 낱말 17~22
+// 기본 개념 1~16(4학년)·31~38(3학년, 화면 번호 1~8) + 단원별 낱말 17~22
 export const CONCEPTS = [
   ...BASE_CONCEPTS.map((c) => ({ grade: 4, kind: 'concept', short: '개념' + c.id, ...c })),
+  ...G3_CONCEPTS.map((c) => ({ grade: 3, kind: 'concept', short: '개념' + c.no, ...c })),
   ...WORD_SETS,
   ...EXAMS,
 ];

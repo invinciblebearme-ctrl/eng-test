@@ -38,7 +38,7 @@ async function saveSummaryImage(c, btn) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
     const bg = getComputedStyle(document.body).backgroundColor || '#ffffff';
     // 제목을 그림 위에 붙여서 찍기
-    const head = document.createElement('h2'); head.textContent = `개념 ${c.id} · ${c.title}`; head.style.margin = '0 0 12px';
+    const head = document.createElement('h2'); head.textContent = `개념 ${c.no || c.id} · ${c.title}`; head.style.margin = '0 0 12px';
     el.prepend(head);
     let canvas;
     // 그림용 복제본: 넓은 폭(표가 잘리지 않게)·여백·그림자 없음
@@ -308,8 +308,8 @@ async function previewMode(id) {
   document.title = '미리보기 · ' + c.title;
   const ans = c.questions.map(blankAnswerFor);
   app.innerHTML = `<div class="pvbar"><span class="pvt"><b>${ico('eye', 15)} 교사 미리보기</b> · 풀어 볼 수 있지만 <b>제출·저장되지 않아요</b></span>
-      <select id="pvSel" class="field" aria-label="미리보기 시험 선택">${same.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.kind === 'concept' ? `개념 ${x.id} · ${x.title}` : x.title)}</option>`).join('')}</select></div>
-    <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + c.id + ' · ' : ''}${esc(c.title)}</h2><p class="lead">${esc(c.lead || '')}</p>
+      <select id="pvSel" class="field" aria-label="미리보기 시험 선택">${same.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.kind === 'concept' ? `개념 ${x.no || x.id} · ${x.title}` : x.title)}</option>`).join('')}</select></div>
+    <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + (c.no || c.id) + ' · ' : ''}${esc(c.title)}</h2><p class="lead">${esc(c.lead || '')}</p>
     <div class="notice small">${ico('lock', 14)} 학생에게는 아래 정리가 <b>문제를 낸 뒤에만</b> 보여요. (교사 미리보기라서 보임)</div>
     <div id="sum">${fillSummary(c.summary)}</div>
     <h2 style="margin-top:28px">${ico('pen', 20)} ${c.kind === 'concept' ? '확인 문제' : esc(c.title)} <span class="muted small">(${c.questions.length}문제)</span></h2>
@@ -461,7 +461,7 @@ const tileHTML = (c) => {
     ? `<span class="badge wait">${ico('retry', 13)} ${RETAKE[c.id] + 1}차 다시 풀기</span>`
     : SUBS[c.id] && SUBS[c.id].attempt > 1 ? `<span class="badge">${SUBS[c.id].attempt}차</span>` : '';
   return `<button type="button" class="tile${c.open === false && !SUBS[c.id] ? ' closed' : ''}" data-k="${c.id}" data-u="${unitColorIdx(c)}">
-    <span class="num">${c.kind === 'concept' ? `개념 ${c.id} · ${esc(c.unit)}` : `${c.kind === 'word' ? `${ico('word', 14)} 단어 시험` : c.kind === 'spelltest' ? `${ico('pen', 14)} 철자 시험` : `${ico('note', 14)} 단원평가`} · ${n}문제`}</span>
+    <span class="num">${c.kind === 'concept' ? `개념 ${c.no || c.id} · ${esc(c.unit)}` : `${c.kind === 'word' ? `${ico('word', 14)} 단어 시험` : c.kind === 'spelltest' ? `${ico('pen', 14)} 철자 시험` : `${ico('note', 14)} 단원평가`} · ${n}문제`}</span>
     <div class="ttl">${esc(c.title)}</div>
     <div class="tile-foot"><span>${st.badge} ${retakeBadge}</span><span class="tile-cta">${st.cta}</span></div>
   </button>`;
@@ -488,7 +488,7 @@ function home() {
       ${word ? tileHTML(word) : ''}
       ${sets.filter((c) => c.kind === 'spelltest').map(tileHTML).join('')}
       ${exams.length ? exams.map(tileHTML).join('') : `<div class="tile soon"><span class="num">${esc(u.name)}</span><div class="ttl">단원평가 문제지</div><span class="badge">준비 중</span></div>`}</div>`;
-  }).join('') : `<h3 class="grp">${ico('book', 19)} 기본 개념 정리 · 확인 문제 (10문제씩)</h3>
+  }).join('') : `<h3 class="grp">${ico('book', 19)} 기본 개념 정리 · 확인 문제 ${CONCEPTS.some((c) => c.kind === 'concept' && questionCountOf(c) !== 10) ? '' : '(10문제씩)'}</h3>
   <div class="grid g-concepts">${CONCEPTS.filter((c) => c.kind === 'concept').map(tileHTML).join('')}</div>`}`;
   app.querySelectorAll('[data-menu]').forEach((b) => (b.onclick = () => { MENU = b.dataset.menu; safeSetLS('eng4-menu', MENU); home(); }));
   app.querySelectorAll('[data-k]').forEach((b) => (b.onclick = () => concept(+b.dataset.k)));
@@ -533,7 +533,7 @@ async function concept(id) {
     ? '연습 · 채점 전까지는 고쳐서 다시 낼 수 있어요.'
     : '1회 평가 · 한 번 제출하면 바꿀 수 없어요.';
   app.innerHTML = `<button type="button" class="btn sm" id="back">${backLabel}</button>
-  <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + c.id + ' · ' : ''}${esc(c.title)}</h2>
+  <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + (c.no || c.id) + ' · ' : ''}${esc(c.title)}</h2>
   <p class="lead">${esc(c.lead || '')}${c.hidden && !s ? '' : ` <span class="small">(영어를 누르면 소리가 나와요 ${ico('sound', 14)})</span>`}</p>
   <p class="small muted" style="margin:-8px 0 12px">${ruleText}</p>
   <div id="sum">${c.hidden ? (s ? '<p class="muted">정리 내용을 불러오는 중…</p>' : `<div class="notice">${ico('lock', 15)} ${c.kind === 'concept' ? '개념 정리는 확인 문제를 낸 뒤에' : '낱말·표현 정리는 시험을 낸 뒤에'} 볼 수 있어요.</div>`) : fillSummary(c.summary || '')}</div>

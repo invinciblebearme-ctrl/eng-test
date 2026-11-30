@@ -118,7 +118,7 @@ export function studentAbility(st, subs, conceptOf) {
       items++; if (mark) right++;
       if (wk) { const w = (weeks[wk] = weeks[wk] || { ok: 0, n: 0 }); w.n++; if (mark) w.ok++; }
       for (const o of out) { dom[o.d].n++; if (o.ok) dom[o.d].ok++; }
-      for (const m of miss) { const x = (mk[m.kind] = mk[m.kind] || { n: 0, ex: [] }); x.n++; if (m.kind !== 'blank' && x.ex.length < 3 && m.ans != null && String(m.ans).replace(/[,\s]/g, '')) x.ex.push({ ans: String(m.ans).slice(0, 40), key: String(m.key).slice(0, 40), set: c.kind === 'concept' ? `개념 ${c.id}` : c.title.slice(0, 20), n: i + 1 }); }
+      for (const m of miss) { const x = (mk[m.kind] = mk[m.kind] || { n: 0, ex: [] }); x.n++; if (m.kind !== 'blank' && x.ex.length < 3 && m.ans != null && String(m.ans).replace(/[,\s]/g, '')) x.ex.push({ ans: String(m.ans).slice(0, 40), key: String(m.key).slice(0, 40), set: c.kind === 'concept' ? `개념 ${c.no || c.id}` : c.title.slice(0, 20), n: i + 1 }); }
     });
   }
   const domains = {};
