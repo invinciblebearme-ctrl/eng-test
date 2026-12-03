@@ -522,7 +522,7 @@ export default {
           // 다른 학생 문구·선생님 예시와 한 문장도 겹치면 안 됨 → 겹치면 그 문장을 알려 주고 두 번까지 다시 만듦
           const others = new Set();
           for (const x of await sbAll(env, `ability_notes?select=student_id,body&student_id=neq.${st.id}&order=student_id.asc`)) for (const k of ['record', 'summary', 'strength', 'improve', 'guide']) if (x.body && x.body[k]) sents(String(x.body[k])).forEach((s) => others.add(s));
-          ex.forEach((s) => others.add(s));
+          ex.forEach((s) => sents(String(s)).forEach((x) => others.add(x)));   // 예시도 문장마다 (여러 문장 예시의 한 문장만 베껴도 걸리게)
           let record = await recordDraft(env, info2), dup = sents(record).filter((s) => others.has(s));
           for (let k = 0; k < 2 && dup.length; k++) { record = await recordDraft(env, `${info2}\n\n(주의: 다음 문장은 이미 다른 학생 문구나 예시에 있어서 쓸 수 없어. 이 학생에 맞게 새로 써.)\n${dup.map((s) => '- ' + s).join('\n')}`); dup = sents(record).filter((s) => others.has(s)); }
           if (dup.length) return fail('다른 학생과 겹치지 않는 문구를 만들지 못했어요. 다시 눌러 주세요.', 502);
