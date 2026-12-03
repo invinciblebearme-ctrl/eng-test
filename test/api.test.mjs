@@ -302,5 +302,21 @@ delete env.TELEGRAM_BOT_TOKEN; delete env.TELEGRAM_CHAT_ID; mock.state.fail = nu
   ok((await call('/api/t/widget-keys', { label: 'over' }, tw)).status === 400, '위젯 연결은 5개까지');
 }
 
+// ---------- 잘못된 번호(id): DB에 보내지 않고 400, 오류 기록 없음 (운영 error_log에 id=eq.null·1e+21 bigint 오류가 쌓였던 것) ----------
+{
+  fresh(); const t = await T(); const asked = [];
+  const f0 = globalThis.fetch; globalThis.fetch = async (u, o) => { if (/^http:\/\/mock\d*\.local/.test(String(u))) asked.push(decodeURIComponent(String(u))); return f0(u, o); };
+  const bads = [
+    ['/api/t/submission?id=null'], ['/api/t/submission?id=1000000000000000000000'], ['/api/t/submission?id=abc'], ['/api/t/submission?id=0'],
+    ['/api/t/student-ids', { id: null, login_ids: 'x1' }], ['/api/t/student-ids', { login_ids: 'x1' }],
+    ['/api/t/student-archive', { id: 'NaN' }], ['/api/t/student-delete', { id: -3 }], ['/api/t/report-delete', { id: 1e21 }],
+  ];
+  for (const [path, body] of bads) { const r = await call(path, body, t); ok(r.status === 400, '잘못된 번호는 400: ' + path + ' ' + JSON.stringify(body || ''), r); }
+  globalThis.fetch = f0;
+  ok(!asked.some((u) => /id=eq\.(null|NaN|undefined|1e|-|0(&|$))/.test(u)), '잘못된 번호를 DB에 보내지 않음', asked.filter((u) => /id=eq/.test(u)));
+  ok((mock.state.db.error_log || []).length === 0, '잘못된 번호는 오류 기록(error_log)에 남지 않음', mock.state.db.error_log);
+  ok((await call('/api/t/submission?id=999999', null, t)).status === 404, '맞는 모양의 없는 번호는 그대로 404');
+}
+
 console.log(n, 'checks;', bad ? bad + ' problems' : 'ALL OK');
 process.exit(bad ? 1 : 0);

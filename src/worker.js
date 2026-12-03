@@ -80,7 +80,10 @@ function safeEqual(a, b) {
 
 // ---------- 도우미 ----------
 const conceptOf = (id) => CONCEPTS.find((c) => c.id === +id);
-const int = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? n : null; };
+// 정수만: '12'·12는 12, '1e+21'·1e21·'12abc'·'null'은 null (parseInt('1e+21')=1 이라 엉뚱한 번호가 되던 것 막음)
+const int = (v) => { const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*-?\d+\s*$/.test(v) ? Number(v) : NaN; return Number.isSafeInteger(n) ? n : null; };
+// DB 행 번호(id): 양의 정수가 아니면 DB에 보내지 않고 400 (예전엔 id=eq.null·1e+21이 그대로 가서 DB 오류 502로 기록됨)
+const rid = (v) => { const n = int(v); if (!(n > 0)) throw new HttpError('번호가 잘못됐어요. 새로고침한 뒤 다시 해 주세요.', 400); return n; };
 // 닫힌 시험 번호 (test_settings에 enabled=false)
 async function closedSet(env) { const r = await sb(env, 'test_settings?select=concept&enabled=eq.false'); return new Set(r.map((x) => x.concept)); }
 const aiOn = (env) => !!(env.AI_API_URL && env.AI_API_KEY && env.AI_MODEL);
@@ -114,7 +117,7 @@ async function studentFrom(env, req) {
 }
 async function getStudent(env, id, { teacher } = {}) {
   const v = await schemaV(env);
-  const r = await sb(env, `students?select=id,grade,class_no,number,name${v >= 2 ? ',archived_at' : ''}&id=eq.${int(id)}`);
+  const r = await sb(env, `students?select=id,grade,class_no,number,name${v >= 2 ? ',archived_at' : ''}&id=eq.${rid(id)}`);
   if (!r.length) throw new HttpError('학생을 찾을 수 없어요. 다시 로그인해 주세요.', 401);
   if (!teacher && r[0].archived_at) throw new HttpError('명렬표에서 빠진 학생이에요. 선생님께 말씀드려요.', 401);
   const { archived_at, ...st } = r[0];
@@ -133,11 +136,11 @@ function studentSub(c, s) {
 }
 // rev(버전)이 맞을 때만 고치기. 맞지 않으면 409와 지금 값. rev는 DB 트리거가 1 올림(sql/upgrade-2026-11.sql)
 async function patchRev(env, id, rev, patch, sel = 'id,rev') {
-  const cur = rev != null ? int(rev) : (await sb(env, `submissions?select=rev&id=eq.${int(id)}`))[0]?.rev;
+  const cur = rev != null ? int(rev) : (await sb(env, `submissions?select=rev&id=eq.${rid(id)}`))[0]?.rev;
   if (cur == null) throw new HttpError('제출을 찾을 수 없어요 (다시 풀게 했거나 지워졌을 수 있어요)', 404);
-  const r = await sb(env, `submissions?id=eq.${int(id)}&rev=eq.${cur}&select=${sel}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
+  const r = await sb(env, `submissions?id=eq.${rid(id)}&rev=eq.${cur}&select=${sel}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
   if (!r.length) {
-    const now = await sb(env, `submissions?select=id,rev,status,overrides,feedback,feedback_draft,reviewed_at&id=eq.${int(id)}`);
+    const now = await sb(env, `submissions?select=id,rev,status,overrides,feedback,feedback_draft,reviewed_at&id=eq.${rid(id)}`);
     if (!now.length) throw new HttpError('제출을 찾을 수 없어요 (다시 풀게 했거나 지워졌을 수 있어요)', 404);
     throw new HttpError('다른 화면(또는 예약 작업)에서 먼저 바뀌었어요. 새로고침한 뒤 다시 해 주세요.', 409, { conflict: true, current: now[0] });
   }
@@ -586,7 +589,7 @@ export default {
           return json({ students, history: hist.map((h) => ({ student_id: h.student_id, concept: h.concept, attempt: h.attempt, score: marksOf(h).filter(Boolean).length, graded_at: h.graded_at })), submissions: subs.map((s) => { const marks = marksOf(s); return { student_id: s.student_id, concept: s.concept, attempt: s.attempt || 1, answers: s.answers, marks, score: marks.filter(Boolean).length, status: s.status, feedback: s.feedback, submitted_at: s.submitted_at, graded_at: s.graded_at }; }) });
         }
         if (p === '/api/t/submission') {
-          const r = await sb(env, `submissions?select=*&id=eq.${int(q.get('id'))}`);
+          const r = await sb(env, `submissions?select=*&id=eq.${rid(q.get('id'))}`);
           if (!r.length) return fail('제출을 찾을 수 없어요', 404);
           const [hist, student] = await Promise.all([
             sb(env, `submission_history?select=attempt,answers,auto,overrides,status,feedback,submitted_at,graded_at&student_id=eq.${r[0].student_id}&concept=eq.${r[0].concept}&order=attempt.asc`),
@@ -606,7 +609,7 @@ export default {
         if (p === '/api/t/ai-grade' && req.method === 'POST') {
           if (!aiOn(env)) return fail('AI 채점 설정(AI_API_URL, AI_API_KEY, AI_MODEL)이 아직 없어요', 503);
           await needV2(env);
-          const r = await sb(env, `submissions?select=*&id=eq.${int(body.id)}`);
+          const r = await sb(env, `submissions?select=*&id=eq.${rid(body.id)}`);
           if (!r.length) return fail('제출을 찾을 수 없어요', 404);
           const s = r[0], c = conceptOf(s.concept);
           if (body.rev != null && int(body.rev) !== s.rev) return fail('다른 화면에서 먼저 바뀌었어요. 새로고침한 뒤 다시 해 주세요.', 409, { conflict: true });
@@ -621,7 +624,7 @@ export default {
         // 상세 채점 저장. status: 'graded'(확정) | 'submitted'(확정 취소) | 없음(상태 그대로)
         if (p === '/api/t/grade' && req.method === 'POST') {
           await needV2(env);
-          const id = int(body.id);
+          const id = rid(body.id);
           const cur = await sb(env, `submissions?select=status,rev,graded_at&id=eq.${id}`);
           if (!cur.length) return fail('제출을 찾을 수 없어요', 404);
           const patch = {};
@@ -749,16 +752,16 @@ export default {
         }
         // Claude 예약 작업이 남긴 분석 보고서
         if (p === '/api/t/reports') return json({ reports: await sb(env, `ai_reports?select=*&grade=eq.${int(q.get('grade')) || 4}&order=created_at.desc&limit=20`) });
-        if (p === '/api/t/report-delete' && req.method === 'POST') { await sb(env, `ai_reports?id=eq.${int(body.id)}`, { method: 'DELETE', prefer: 'return=minimal' }); return json({ ok: true }); }
+        if (p === '/api/t/report-delete' && req.method === 'POST') { await sb(env, `ai_reports?id=eq.${rid(body.id)}`, { method: 'DELETE', prefer: 'return=minimal' }); return json({ ok: true }); }
         if (p === '/api/t/reset' && req.method === 'POST') {   // 기록 없이 완전히 지우기
-          await sb(env, `submissions?id=eq.${int(body.id)}`, { method: 'DELETE', prefer: 'return=minimal' });
+          await sb(env, `submissions?id=eq.${rid(body.id)}`, { method: 'DELETE', prefer: 'return=minimal' });
           return json({ ok: true });
         }
         // 재출제: 기록 보관 + 지우기 + (선택) 시험 열기를 DB 함수 하나로 (중간에 실패하면 아무것도 안 바뀜)
         if (p === '/api/t/reissue' && req.method === 'POST') {
           await needV2(env);
           let subs;
-          if (body.id) subs = await sb(env, `submissions?select=id&id=eq.${int(body.id)}`);
+          if (body.id) subs = await sb(env, `submissions?select=id&id=eq.${rid(body.id)}`);
           else {
             const c = conceptOf(body.concept), ids = (body.student_ids || []).map(int).filter(Boolean);
             if (!c || !ids.length) return fail('시험과 학생을 골라 주세요');
@@ -858,19 +861,19 @@ export default {
         }
         if (p === '/api/t/student-ids' && req.method === 'POST') {
           const ids = normIds(body.login_ids);
-          await sb(env, `students?id=eq.${int(body.id)}`, { method: 'PATCH', prefer: 'return=minimal', body: { login_ids: ids } });
+          await sb(env, `students?id=eq.${rid(body.id)}`, { method: 'PATCH', prefer: 'return=minimal', body: { login_ids: ids } });
           return json({ ok: true, login_ids: ids });
         }
         // 학생 보관 / 복원 (기록은 그대로, 보관하면 목록·로그인에서 빠짐)
         if (p === '/api/t/student-archive' && req.method === 'POST') {
           await needV2(env);
-          const r = await sb(env, `students?id=eq.${int(body.id)}&select=id,archived_at`, { method: 'PATCH', prefer: 'return=representation', body: { archived_at: body.archived === false ? null : new Date().toISOString() } });
+          const r = await sb(env, `students?id=eq.${rid(body.id)}&select=id,archived_at`, { method: 'PATCH', prefer: 'return=representation', body: { archived_at: body.archived === false ? null : new Date().toISOString() } });
           if (!r.length) return fail('학생을 찾을 수 없어요', 404);
           return json({ ok: true, archived_at: r[0].archived_at });
         }
         // 완전 삭제는 답 기록이 하나도 없는 학생만 (잘못 넣은 줄 지우기용)
         if (p === '/api/t/student-delete' && req.method === 'POST') {
-          const id = int(body.id), cnt = await answerCounts(env, [id]);
+          const id = rid(body.id), cnt = await answerCounts(env, [id]);
           if (cnt[id]) return fail('답 기록이 있는 학생은 지울 수 없어요. 대신 ‘보관’을 쓰세요.', 409);
           await sb(env, `students?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
           return json({ ok: true });
