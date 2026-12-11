@@ -464,10 +464,13 @@ function login(msg) {
 const noteSeenKey = () => 'eng4-noteseen-' + (ME ? ME.id : '');
 const noteSeen = () => { try { return JSON.parse(safeGetLS(noteSeenKey()) || '{}'); } catch { return {}; } };
 const isNewNote = (id) => { const s = SUBS[id]; return !!(s && s.note && noteSeen()[id] !== s.note); };
-function markNoteSeen(id) {
-  const s = SUBS[id]; if (!s || !s.note) return;
-  const m = noteSeen(); if (m[id] === s.note) return;
-  m[id] = s.note; safeSetLS(noteSeenKey(), JSON.stringify(m));
+// key = 지금 화면에 보여 준 말씀의 지문(/api/submission의 note). 목록(SUBS)을 받은 뒤 선생님이 말씀을 고쳤으면
+// 예전 지문을 읽음으로 적어서, 읽은 말씀이 다음에 또 '새 말씀'으로 뜨던 것 막음
+function markNoteSeen(id, key) {
+  const s = SUBS[id]; key = key || (s && s.note); if (!key) return;
+  if (s) s.note = key;
+  const m = noteSeen(); if (m[id] === key) return;
+  m[id] = key; safeSetLS(noteSeenKey(), JSON.stringify(m));
 }
 
 function tileState(s, c) {
@@ -869,9 +872,9 @@ function showResult(c, sub, qa) {
   qa.innerHTML = `<div class="bar noprint" style="margin-top:24px"><h2 style="margin:0;flex:1;display:flex;align-items:center">${perfect ? '<img class="illus illus-badge" src="/img/badge-celebrate.jpg" alt="">' : `${ico('check', 22)}&nbsp;`}채점 결과: ${sub.score} / ${c.questions.length}</h2>${wrong.length ? `<button type="button" class="btn" id="retry">${ico('retry', 15)} 틀린 문제 다시 풀기 (${wrong.length}문제)</button> ` : ''}<button type="button" class="btn pri" id="prt">${ico('print', 15)} 결과 출력하기</button></div>
     <div class="result">${resultHeadHTML(c, sub, ME)}${fb}${resultItemsHTML(c, sub, sub.correct)}</div>`;
   // 새 말씀이면 정리(개념 세트는 길어요) 아래에 묻히지 않게 그 자리로 내려 주고, 읽은 것으로 표시
-  const fresh = fb && isNewNote(c.id);
+  const fresh = fb && (sub.note ? noteSeen()[c.id] !== sub.note : isNewNote(c.id));
   if (fb) setTimeout(() => { const n = qa.querySelector('.tnote'); if (n) { n.classList.add('pop'); if (fresh) n.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, 50);
-  if (fb) markNoteSeen(c.id);
+  if (fb) markNoteSeen(c.id, sub.note);
   qa.querySelectorAll('[data-say]').forEach((b) => (b.onclick = () => speak(b.dataset.say)));
   $('#prt').onclick = () => printOnly(qa.querySelector('.result'));
   if (wrong.length) $('#retry').onclick = () => retryQuiz(c, sub, wrong, qa);

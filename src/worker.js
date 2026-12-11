@@ -131,7 +131,7 @@ function studentSub(c, s) {
   const out = { answers: s.answers, status: s.status };
   if (s.status === 'graded') {
     const marks = marksOf(s);
-    Object.assign(out, { marks, score: marks.filter(Boolean).length, feedback: s.feedback, correct: c.questions.map(answerText), graded_at: s.graded_at, submitted_at: s.submitted_at, attempt: s.attempt || 1 });
+    Object.assign(out, { marks, score: marks.filter(Boolean).length, feedback: s.feedback, note: s.feedback ? noteKey(s.feedback) : false, correct: c.questions.map(answerText), graded_at: s.graded_at, submitted_at: s.submitted_at, attempt: s.attempt || 1 });
   }
   return out;
 }
@@ -254,6 +254,17 @@ async function saveWidgetKeys(env, list) {
   WCACHE.keys = {};
   await sb(env, 'app_settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ key: 'widget_keys', value: JSON.stringify(list), updated_at: new Date().toISOString() }] });
 }
+// '마지막 사용' 시각만 고침. 읽은 뒤 그사이 목록이 바뀌었으면(선생님이 연결을 끊는 등) 쓰지 않음
+// — 예전 목록을 통째로 다시 써서 끊은 코드가 되살아나던 것 막음
+async function touchWidgetKey(env, id) {
+  const r = await sb(env, 'app_settings?select=value,updated_at&key=eq.widget_keys');
+  if (!r[0]) return;
+  const list = JSON.parse(r[0].value), x = Array.isArray(list) && list.find((y) => y.id === id);
+  if (!x) return;
+  x.last_used = new Date().toISOString();
+  await sb(env, `app_settings?key=eq.widget_keys&updated_at=eq.${encodeURIComponent(r[0].updated_at)}`, { method: 'PATCH', prefer: 'return=minimal', body: { value: JSON.stringify(list), updated_at: new Date().toISOString() } });
+  WCACHE.keys = {};
+}
 // 맞는 코드면 그 항목, 아니면 null. 코드 목록은 30초 기억 (끊은 코드는 saveWidgetKeys가 기억을 비워서 바로 막힘)
 async function widgetFrom(env, req) {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
@@ -341,7 +352,7 @@ export default {
         if (p === '/api/w/summary' && req.method === 'GET') {
           const k = await widgetFrom(env, req);
           if (!k) return withCors(fail('위젯 연결 코드가 맞지 않거나 끊겼어요. 교사 화면에서 새 코드를 만들어 넣어 주세요.', 401));
-          if (!k.last_used || Date.now() - Date.parse(k.last_used) > 3600e3) later(ctx, widgetKeys(env).then((list) => { const x = list.find((y) => y.id === k.id); if (x) { x.last_used = new Date().toISOString(); return saveWidgetKeys(env, list); } }).catch(() => {}));
+          if (!k.last_used || Date.now() - Date.parse(k.last_used) > 3600e3) later(ctx, touchWidgetKey(env, k.id).catch(() => {}));
           return withCors(json({ ...(await widgetSummary(env)), label: k.label }));
         }
         return withCors(new Response('Not found', { status: 404 }));
@@ -495,6 +506,9 @@ export default {
         if (p === '/api/t/errors-seen' && req.method === 'POST') {
           const id = int(body.id);
           if (!(id > 0)) return fail('id가 필요해요', 400);
+          // 더 큰 번호만 기억 (오래된 화면에서 늦게 누른 '확인함'이 더 새 확인을 되돌리지 않게)
+          const cur = await sb(env, 'app_settings?select=value&key=eq.err_seen').then((r) => (r[0] ? +r[0].value || 0 : 0)).catch(() => 0);
+          if (id <= cur) { WCACHE.sum = {}; return json({ ok: true, seen: cur }); }
           await sb(env, 'app_settings?on_conflict=key', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: [{ key: 'err_seen', value: String(id), updated_at: new Date().toISOString() }] });
           WCACHE.sum = {};
           return json({ ok: true, seen: id });
