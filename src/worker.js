@@ -101,6 +101,7 @@ const chunks = (xs, n = 200) => { const out = []; for (let i = 0; i < xs.length;
 // 학생용 공개 세트 (정답·정리 없음) + 문항 수·내용 버전(임시저장 확인용)
 const fnv = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const PUB = new Map(publicConcepts(null).map((c) => [c.id, { ...c, questionCount: c.questions.length, contentVersion: fnv(JSON.stringify(c.questions)) }]));
+const SOLUTION_CARD = /<div class="card"><h4>문제 풀이<\/h4>[\s\S]*?<\/ol><\/div>/;
 const liteOf = ({ questions, summary, ...c }) => c;
 
 // 학생 로그인 표 (학생 번호.만료.서명)
@@ -408,9 +409,13 @@ export default {
       if (p === '/api/summary') {
         const st = await studentFrom(env, req);
         const c = conceptOf(q.get('concept')); if (!c || c.grade !== st.grade) return fail('번호가 잘못됐어요');
+        // 기본 개념 정리는 처음부터 볼 수 있음(먼저 공부하고 풀기, 푸는 동안에는 화면에서 가림 — 선생님 결정 2026-12-11)
+        // 낱말·단원 평가는 정리가 곧 답이라 시험을 낸 뒤에만
+        // 3학년 정리의 '문제 풀이'(문항별 정답 설명)는 낸 뒤에만
         const r = await sb(env, `submissions?select=id&student_id=eq.${st.id}&concept=eq.${c.id}`);
-        if (!r.length) return fail('문제를 푼 뒤에 확인할 수 있어요', 403);
-        return json({ summary: c.summary });
+        if (r.length) return json({ summary: c.summary, done: true });
+        if (c.kind !== 'concept') return fail('시험을 낸 뒤에 확인할 수 있어요', 403);
+        return json({ summary: c.summary.replace(SOLUTION_CARD, ''), done: false });
       }
       if (p === '/api/submission') {
         const st = await studentFrom(env, req);

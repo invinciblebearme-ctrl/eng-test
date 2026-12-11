@@ -69,11 +69,14 @@ test('publicConcepts(3)는 3학년 세트만 반환하고 정답·정리를 숨�
 test('3학년 서술형(text)·선택형(choice) 문항 채점 경계값', () => {
   const q = (cid, n) => C(cid).questions[n - 1];
 
-  // 대소문자 무시·앞뒤 공백·끝 마침표 허용
+  // 3학년은 대소문자를 따짐(선생님 결정 2026-12-11) · 앞뒤 공백·끝 마침표는 허용
   assert.equal(gradeOne(q(31, 10), '  pink  '), true);
-  assert.equal(gradeOne(q(31, 11), 'WASH'), true);
-  assert.equal(gradeOne(q(32, 12), 'Color.'), true);
+  assert.equal(gradeOne(q(31, 11), 'WASH'), false);
+  assert.equal(gradeOne(q(31, 11), 'wash'), true);
+  assert.equal(gradeOne(q(32, 12), 'Color.'), false);
+  assert.equal(gradeOne(q(32, 12), 'color.'), true);
   assert.equal(gradeOne(q(32, 13), 'okay!'), true);
+  assert.equal(gradeOne(q(32, 14), "it's red."), false);
 
   // 축약형·풀어쓰기·스마트 따옴표 허용, 아포스트로피 누락 거부
   assert.equal(gradeOne(q(32, 14), "It's red"), true);
@@ -97,7 +100,8 @@ test('3학년 서술형(text)·선택형(choice) 문항 채점 경계값', () =>
   assert.equal(gradeOne(q(36, 12), 'is not'), true);
   assert.equal(gradeOne(q(36, 12), 'isnt'), false);
 
-  assert.equal(gradeOne(q(38, 12), 'can'), true);
+  assert.equal(gradeOne(q(38, 12), 'Can'), true);
+  assert.equal(gradeOne(q(38, 12), 'can'), false);   // 문장 첫머리 빈칸은 대문자로
   assert.equal(gradeOne(q(38, 13), "can't"), true);
   assert.equal(gradeOne(q(38, 13), 'can’t'), true);
   assert.equal(gradeOne(q(38, 13), 'cannot'), true);
@@ -181,8 +185,13 @@ test('3학년 학생 API: 학년 격리, 제출 전 정리 숨김, 답 고쳐서
     assert.equal((await call('/api/summary?concept=1', null, st)).status, 400);
     assert.equal((await call('/api/submit', { concept: 1, answers: [] }, st)).status, 400);
 
-    // 3) 제출 전에는 정리(풀이 포함) 비공개(403), 제출 후 공개(200)
-    assert.equal((await call('/api/summary?concept=31', null, st)).status, 403);
+    // 3) 기본 개념 정리는 제출 전에도 보임(먼저 공부) — 단, '문제 풀이'는 빼고. 제출 후에는 풀이까지
+    const pre = await call('/api/summary?concept=31', null, st);
+    assert.equal(pre.status, 200);
+    assert.equal(pre.d.done, false);
+    assert.ok(pre.d.summary.includes('<h4>낱말</h4>') && !pre.d.summary.includes('문제 풀이'));
+    // 낱말·단원 평가 정리는 여전히 낸 뒤에만
+    assert.equal((await call('/api/summary?concept=24', null, st)).status, 403);
 
     const c31 = C(31);
     const firstAnswers = c31.questions.map(() => '');
@@ -192,6 +201,7 @@ test('3학년 학생 API: 학년 격리, 제출 전 정리 숨김, 답 고쳐서
     const sum = await call('/api/summary?concept=31', null, st);
     assert.equal(sum.status, 200);
     assert.ok(sum.d.summary.includes('문제 풀이'));
+    assert.equal(sum.d.done, true);
 
     // 4) 기본 개념은 확정 전 '답 고쳐서 다시 내기'(재제출) 가능
     const fullAnswers = c31.questions.map((q) => (Array.isArray(q.a) ? q.a[0] : q.a));

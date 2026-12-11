@@ -439,6 +439,9 @@ const CLOCK_SUPPLEMENT = {
   ].map(([h, m]) => ({ t: 'multi', q: '시계를 보고 영어로 쓰세요.  It’s ___ ___ .', clock: [h, m], a: [[HOUR_EN[h]], [MIN_EN[m]]] })),
 };
 
+// 3학년은 영어로 쓰는 답의 대소문자를 모두 따짐 (선생님 결정 2026-12-11: pink는 맞고 Pink·PINK는 틀림)
+const g3cs = (q) => ((q.t === 'text' && !q.ko) || q.t === 'spellmean' || q.t === 'multi' || q.t === 'spell' ? { ...q, cs: true } : q);
+
 // 기본 개념 1~16(4학년)·31~38(3학년, 화면 번호 1~8) + 단원별 낱말 17~22
 export const CONCEPTS = [
   ...BASE_CONCEPTS.map((c) => ({ grade: 4, kind: 'concept', short: '개념' + c.id, ...c })),
@@ -446,7 +449,7 @@ export const CONCEPTS = [
   ...G3_CONCEPTS.map((c) => ({ grade: 3, kind: 'concept', short: '개념' + c.no, ...c })),
   ...WORD_SETS,
   ...EXAMS,
-];
+].map((c) => (c.grade === 3 ? { ...c, questions: c.questions.map(g3cs) } : c));
 
 // 'c l __ s s' + ['a'] → 'class'  ('/'는 띄어쓰기)
 export const fillPattern = (pat, letters) => {
@@ -517,7 +520,7 @@ export function gradeOne(q, ans) {
       return q.a.en.some((x) => matchEn(x, ans[0], q.cs)) && koOk(q.a.ko, ans[1], /[\s,.~?!/]/g);
     }
     case 'spell':
-      return Array.isArray(ans) && q.a.every((x, i) => String(ans[i] ?? '').trim().toLowerCase() === x);
+      return Array.isArray(ans) && q.a.every((x, i) => { const v = String(ans[i] ?? '').trim(); return (q.cs ? v : v.toLowerCase()) === x; });
     case 'choice':
       return ans === q.a;
     case 'time':

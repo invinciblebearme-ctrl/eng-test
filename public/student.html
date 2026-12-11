@@ -310,7 +310,7 @@ async function previewMode(id) {
   app.innerHTML = `<div class="pvbar"><button type="button" class="btn sm" id="pvBack" title="미리보기를 닫고 교사 화면으로">← 교사 화면</button><span class="pvt"><b>${ico('eye', 15)} 교사 미리보기</b> · 풀어 볼 수 있지만 <b>제출·저장되지 않아요</b></span>
       <select id="pvSel" class="field" aria-label="미리보기 시험 선택">${same.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.kind === 'concept' ? `개념 ${x.no || x.id} · ${x.title}` : x.title)}</option>`).join('')}</select></div>
     <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + (c.no || c.id) + ' · ' : ''}${esc(c.title)}</h2><p class="lead">${esc(c.lead || '')}</p>
-    <div class="notice small">${ico('lock', 14)} 학생에게는 아래 정리가 <b>문제를 낸 뒤에만</b> 보여요. (교사 미리보기라서 보임)</div>
+    <div class="notice small">${ico('lock', 14)} ${c.kind === 'concept' ? `학생은 아래 정리를 <b>먼저 읽고</b> 풀어요. 문제를 푸는 동안에는 가려지고, 낸 뒤에 다시 보며 복습해요.${/<h4>문제 풀이<\/h4>/.test(c.summary) ? ' (<b>문제 풀이</b>는 낸 뒤에만)' : ''}` : '학생에게는 아래 정리가 <b>시험을 낸 뒤에만</b> 보여요.'} (교사 미리보기라서 보임)</div>
     <div id="sum">${fillSummary(c.summary)}</div>
     <h2 style="margin-top:28px">${ico('pen', 20)} ${c.kind === 'concept' ? '확인 문제' : esc(c.title)} <span class="muted small">(${c.questions.length}문제)</span></h2>
     <div id="qarea">${c.questions.map((q, i) => `<div class="q" id="q${i}"><div class="qh"><div class="qn">${i + 1}</div><div class="qt">${optLabel(q.q)}</div><div class="mark"></div></div>${mediaHTML(q)}<div class="ans"></div><div class="fb pvans" hidden>정답: <span class="right">${optLabel(q.answerText)}</span></div></div>`).join('')}</div>
@@ -582,16 +582,19 @@ async function concept(id) {
     : '1회 평가 · 한 번 제출하면 바꿀 수 없어요.';
   app.innerHTML = `<button type="button" class="btn sm" id="back">${backLabel}</button>
   <h2><span class="dag">†</span> ${c.kind === 'concept' ? '개념 ' + (c.no || c.id) + ' · ' : ''}${esc(c.title)}</h2>
-  <p class="lead">${esc(c.lead || '')}${c.hidden && !s ? '' : ` <span class="small">(영어를 누르면 소리가 나와요 ${ico('sound', 14)})</span>`}</p>
+  <p class="lead">${esc(c.lead || '')}${c.hidden && !s && c.kind !== 'concept' ? '' : ` <span class="small">(영어를 누르면 소리가 나와요 ${ico('sound', 14)})</span>`}</p>
   <p class="small muted" style="margin:-8px 0 12px">${ruleText}</p>
-  <div id="sum">${c.hidden ? (s ? '<p class="muted">정리 내용을 불러오는 중…</p>' : `<div class="notice">${ico('lock', 15)} ${c.kind === 'concept' ? '개념 정리는 확인 문제를 낸 뒤에' : '낱말·표현 정리는 시험을 낸 뒤에'} 볼 수 있어요.</div>`) : fillSummary(c.summary || '')}</div>
+  <div id="sum">${c.hidden ? (s || c.kind === 'concept' ? '<p class="muted">정리 내용을 불러오는 중…</p>' : `<div class="notice">${ico('lock', 15)} ${c.kind === 'concept' ? '개념 정리는 확인 문제를 낸 뒤에' : '낱말·표현 정리는 시험을 낸 뒤에'} 볼 수 있어요.</div>`) : fillSummary(c.summary || '')}</div>
   <div id="qarea"></div>`;
   $('#back').onclick = goHomeSafe;
-  if (c.hidden && s) {
+  // 기본 개념: 처음부터 정리를 보고 공부 → 문제 푸는 동안에는 가림 → 낸 뒤에 다시 보며 복습 (3학년 '문제 풀이'는 낸 뒤에만)
+  if (c.hidden && (s || c.kind === 'concept')) {
     try {
       const sumRes = await S(`/api/summary?concept=${id}`);
-      if (seq !== VIEW_SEQ) return;
-      $('#sum').innerHTML = `<h3 class="grp">${ico('book', 18)} 정리 (${c.kind === 'concept' ? '확인 문제를 내서' : '시험을 내서'} 열렸어요)</h3>${c.kind === 'concept' ? `<p data-html2canvas-ignore><button type="button" class="btn sm" id="sumSave">${ico('save', 14)} 개념 정리 그림으로 저장</button></p>` : ''}${fillSummary(sumRes.summary)}`;
+      if (seq !== VIEW_SEQ || $('#sum').dataset.quiz) return;
+      const head = c.kind !== 'concept' ? '정리 (시험을 내서 열렸어요)' : sumRes.done ? '개념 정리 · 복습해요' : '개념 정리 · 먼저 읽고 문제를 풀어요';
+      const tip = c.kind === 'concept' && !sumRes.done ? `<div class="notice small">${ico('lock', 14)} 확인 문제를 푸는 동안에는 정리가 가려져요. 문제를 낸 뒤에 다시 보며 복습할 수 있어요.</div>` : '';
+      $('#sum').innerHTML = `<h3 class="grp">${ico('book', 18)} ${head}</h3>${tip}${c.kind === 'concept' ? `<p data-html2canvas-ignore><button type="button" class="btn sm" id="sumSave">${ico('save', 14)} 개념 정리 그림으로 저장</button></p>` : ''}${fillSummary(sumRes.summary)}`;
       if ($('#sumSave')) $('#sumSave').onclick = () => saveSummaryImage(c, $('#sumSave'));
     } catch {
       if (seq === VIEW_SEQ) $('#sum').innerHTML = '';
@@ -629,6 +632,7 @@ async function concept(id) {
 }
 
 function quiz(c, prev, seq = VIEW_SEQ) {
+  if (c.hidden) $('#sum').dataset.quiz = '1';
   if (c.hidden) $('#sum').innerHTML = `<div class="notice">${ico('lock', 15)} ${c.kind === 'concept' ? '문제를 푸는' : '시험 보는'} 동안에는 정리를 볼 수 없어요.</div>`;
   const attempt = currentAttempt(c.id);
   const draftCheck = ME ? loadDraft(ME.id, c, attempt) : { status: 'none' };

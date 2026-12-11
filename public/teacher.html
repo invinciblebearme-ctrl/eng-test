@@ -1250,44 +1250,77 @@ function bindCopy(root) {
 }
 // QR 크게 보기 (교실 화면에 띄우기 좋게)
 // ---------------- 🐢 진도 경주: 점수 없이 '몇 개 냈는지'만 — 교실 화면에 띄워 학생과 함께 봄 ----------------
-const RACE = { set: localStorage.getItem('eng4-race-set') || 'open', names: localStorage.getItem('eng4-race-names') !== '0' };
+const RACE = { set: localStorage.getItem('eng4-race-set') || 'open' };
+const RACE_EVERY = 15000;   // 자동 새로 고침 간격(밀리초)
 async function raceView() {
   const sh = shell('진도 경주', null, () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }), m = sh.m;
   const g = GRADE, cls = CLS;
+  RACE.names = true;   // 열 때마다 이름이 보이게 시작 (숨기기 단추로 잠깐 가릴 수 있음)
   m.innerHTML = `<div class="modal race"><div class="box"><p class="muted">불러오는 중…</p></div></div>`;
-  let d; try { d = await T(`/api/t/overview?grade=${g}&class=${cls}`); } catch (e) { m.querySelector('.box').innerHTML = `<div class="notice">${esc(e.message)}</div><button class="btn" id="x">닫기</button>`; $('#x').onclick = () => sh.close(); return; }
+  const load = () => T(`/api/t/overview?grade=${g}&class=${cls}`);
+  let d; try { d = await load(); } catch (e) { m.querySelector('.box').innerHTML = `<div class="notice">${esc(e.message)}</div><button class="btn" id="x">닫기</button>`; $('#x').onclick = () => sh.close(); return; }
   if (m._sh !== sh) return;
   const all = KG().filter((c) => !CLOSED.has(c.id));
   const units = [...new Map(all.filter((c) => c.kind !== 'concept').map((c) => [c.ukey, c.unit])).entries()];
   const choices = [['open', '열린 시험 전체'], ...(all.some((c) => c.kind === 'concept') ? [['concept', '기본 개념']] : []), ...units.map(([k, u]) => ['u:' + k, u + ' (단원 평가)'])];
   if (!choices.some(([k]) => k === RACE.set)) RACE.set = 'open';
-  const done = new Set(d.submissions.map((s) => s.student_id + ':' + s.concept));   // 제출만 셈 (점수·채점 상태는 안 씀)
-  const draw = () => {
+  let done, at = new Date();
+  const take = (x) => { d = x; done = new Set(d.submissions.map((s) => s.student_id + ':' + s.concept)); at = new Date(); };   // 제출만 셈 (점수·채점 상태는 안 씀)
+  take(d);
+  const calc = () => {
     const sets = all.filter((c) => RACE.set === 'open' || (RACE.set === 'concept' ? c.kind === 'concept' : c.kind !== 'concept' && 'u:' + c.ukey === RACE.set));
     const n = sets.length;
     const rows = d.students.map((s) => ({ s, k: sets.filter((c) => done.has(s.id + ':' + c.id)).length }));
-    const fin = rows.filter((r) => n && r.k === n).length;
+    return { n, rows, fin: rows.filter((r) => n && r.k === n).length };
+  };
+  const stamp = () => `${ico('retry', 13)} ${RACE_EVERY / 1000}초마다 저절로 새로 고침 · ${at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+  const draw = () => {
+    const { n, rows, fin } = calc();
     m.querySelector('.box').innerHTML = `
       <div class="race-top"><img class="race-hare" src="/img/hare-sleep.png" alt="">
         <div><div class="race-title">${g}학년 ${cls}반 · 결승선까지 달려요!</div>
         <div class="race-sub">천천히, 꾸준히! 시험을 하나 낼 때마다 거북이가 한 칸씩 앞으로 가요 · <b>${esc(choices.find(([k]) => k === RACE.set)[1])} ${n}개</b></div></div>
-        <div class="race-fin"><img src="/img/finish-flag.png" alt=""> 도착 <b>${fin}</b> / ${rows.length}명</div></div>
+        <div class="race-fin"><img src="/img/finish-flag.png" alt=""> 도착 <b id="raceFin">${fin}</b> / ${rows.length}명</div></div>
       <div class="race-track" style="--rows:${Math.max(rows.length, 1)}">${rows.map(({ s, k }, i) => {
         const pct = n ? k / n : 0, end = n && k === n;
-        return `<div class="lane ${end ? 'end' : ''}"><span class="who">${s.number}${RACE.names ? ` ${esc(s.name)}` : ''}</span>
+        return `<div class="lane ${end ? 'end' : ''}" data-sid="${s.id}"><span class="who">${s.number}${RACE.names ? ` ${esc(s.name)}` : ''}</span>
           <div class="road"><img class="runner" src="/img/${end ? 'turtle-finish' : 'turtle-run'}.png" alt="${s.number}번 ${k}/${n}" style="--p:${pct}; --d:${(i % 6) * 60}ms"><span class="cnt">${k}/${n}</span></div></div>`;
       }).join("")}</div>
       <div class="bar noprint race-ctl"><label class="small">세트 <select id="raceSet" class="field">${choices.map(([k, t]) => `<option value="${k}" ${k === RACE.set ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-        <label class="small"><input type="checkbox" id="raceNames" ${RACE.names ? 'checked' : ''}> 이름 보이기</label>
-        <span style="flex:1"></span><span class="small muted">점수는 보이지 않아요 (낸 개수만)</span>
+        <button class="btn" id="raceNames" aria-pressed="${!RACE.names}">${RACE.names ? '🙈 이름 숨기기' : '👀 이름 보이기'}</button>
+        <span style="flex:1"></span><span class="small muted" id="raceAt">${stamp()}</span><span class="small muted">· 점수는 보이지 않아요 (낸 개수만)</span>
         <button class="btn" id="raceFull">${ico('search', 14)} 전체 화면</button><button class="btn" id="x">닫기 (Esc)</button></div>`;
     $('#raceSet').onchange = (e) => { RACE.set = e.target.value; localStorage.setItem('eng4-race-set', RACE.set); draw(); };
-    $('#raceNames').onchange = (e) => { RACE.names = e.target.checked; localStorage.setItem('eng4-race-names', RACE.names ? '1' : '0'); draw(); };
+    $('#raceNames').onclick = () => { RACE.names = !RACE.names; draw(); };
     $('#raceFull').onclick = () => { const el = m.querySelector('.box'); (document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen()).catch(() => {}); };
     $('#x').onclick = () => sh.close();
     requestAnimationFrame(() => m.querySelectorAll('.runner').forEach((x) => x.classList.add('go')));   // 출발선에서 제자리까지 달려감
   };
+  // 새로 고침: 화면을 다시 그리지 않고 거북이만 새 자리로 옮김 (낸 학생만 앞으로 감, 출발선부터 다시 달리지 않음)
+  const move = () => {
+    const { n, rows, fin } = calc();
+    const lanes = new Map([...m.querySelectorAll('.race-track .lane')].map((el) => [el.dataset.sid, el]));
+    if (lanes.size !== rows.length || rows.some(({ s }) => !lanes.has(String(s.id)))) return draw();   // 학생이 바뀌면 통째로
+    for (const { s, k } of rows) {
+      const el = lanes.get(String(s.id)), r = el.querySelector('.runner'), end = !!(n && k === n);
+      if (el.querySelector('.cnt').textContent === `${k}/${n}`) continue;
+      el.classList.toggle('end', end);
+      r.src = `/img/${end ? 'turtle-finish' : 'turtle-run'}.png`; r.alt = `${s.number}번 ${k}/${n}`;
+      r.style.setProperty('--p', n ? k / n : 0); r.style.setProperty('--d', '0ms');
+      el.querySelector('.cnt').textContent = `${k}/${n}`;
+    }
+    const f = m.querySelector('#raceFin'); if (f) f.textContent = fin;
+  };
   draw();
+  const tick = async () => {
+    if (m._sh !== sh || !m.isConnected) return;   // 닫으면 멈춤
+    if (!document.hidden) {
+      try { const x = await load(); if (m._sh !== sh || !m.isConnected) return; take(x); move(); } catch {}
+      const t = m.querySelector('#raceAt'); if (t) t.innerHTML = stamp();
+    }
+    setTimeout(tick, RACE_EVERY);
+  };
+  setTimeout(tick, RACE_EVERY);
 }
 
 function zoomQR(c) {
